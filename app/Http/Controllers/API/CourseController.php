@@ -163,12 +163,13 @@ class CourseController extends Controller
             $paymentData->payment_intent_id = $paymentIntent->id;
             $paymentData->status = $paymentIntent->status;
             $paymentData->save();
+
             $booking = CourseBooking::create([
                 'course_id' => $id,
                 'user_id' => auth()->id(),
                 'payment_status' => $paymentIntent->status,
                 'booking_date' => now()
-        ]);
+            ]);
             return response()->json([
                 'status' => 'success',
                  'message' => 'Course booked successfully.',
