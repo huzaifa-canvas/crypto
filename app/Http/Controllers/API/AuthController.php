@@ -109,7 +109,6 @@ class AuthController extends Controller
         }
     }
 
-    // 🔐 Logout
     public function logout(Request $request)
     {
         try {
@@ -122,7 +121,6 @@ class AuthController extends Controller
         }
     }
 
-    // 👤 Authenticated user
     public function user(Request $request)
     {
         try{

@@ -10,7 +10,13 @@ use App\Models\CourseCategorie;
 use App\Models\CourseProgress;
 use App\Models\CourseRating;
 use App\Models\CourseSession;
+use App\Models\Payment;
 use Illuminate\Support\Facades\Validator;
+
+use Stripe\Stripe;
+use Stripe\PaymentIntent;
+use Stripe\Exception\ApiErrorException;
+
 
 
 class CourseController extends Controller
@@ -130,19 +136,59 @@ class CourseController extends Controller
             ], 400);
         }
 
-        // Create booking
-        $booking = CourseBooking::create([
-            'course_id' => $id,
-            'user_id' => auth()->id(),
-            'payment_status' => $request->payment_status,
-            'booking_date' => now()
-        ]);
+        try {
 
-        return response()->json([
-            'status' => true,
-            'message' => 'Course booked successfully.',
-            'booking' => $booking
+
+          Stripe::setApiKey(config('services.stripe.secret'));
+            $paymentIntent = PaymentIntent::create([
+                'amount' => (int) ($course->price * 100),
+                'currency' => 'usd',
+                'payment_method' => $request->payment_method,
+                'customer' =>  auth()->id(),
+                'confirmation_method' => 'automatic',
+                'confirm' => true,
+                'description' => $course->description ?? 'One-time payment',
+                'statement_descriptor_suffix' => 'Course Fee',
+                'metadata' => [
+                    'user_id' => auth()->id(),
+                ],
+            ], [
+                'idempotency_key' => uniqid('pi_', true),
+            ]);
+            $paymentData  = new Payment();
+            $paymentData->user_id = auth()->id();
+            $paymentData->course_booking_id = $booking->id;
+            $paymentData->amount = $paymentIntent->amount / 100;
+            $paymentData->currency = $paymentIntent->currency;
+            $paymentData->payment_intent_id = $paymentIntent->id;
+            $paymentData->status = $paymentIntent->status;
+            $paymentData->save();
+            $booking = CourseBooking::create([
+                'course_id' => $id,
+                'user_id' => auth()->id(),
+                'payment_status' => $paymentIntent->status,
+                'booking_date' => now()
         ]);
+            return response()->json([
+                'status' => 'success',
+                 'message' => 'Course booked successfully.',
+                'data' => [
+                    'booking' => $booking,
+                    'payment_intent_id' => $paymentIntent->id,
+                    'amount' => $paymentIntent->amount / 100,
+                    'currency' => $paymentIntent->currency,
+                    'status' => $paymentIntent->status,
+                ],
+            ], 200);
+
+        } catch (ApiErrorException $e) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => $e->getMessage(),
+                'stripe_code' => $e->getStripeCode(),
+            ], 400);
+        }
+
     }
 
     public function updatePaymentStatus(Request $request, $id)
