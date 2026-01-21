@@ -126,7 +126,6 @@ class CourseController extends Controller
 
         $course = Course::findOrFail($id);
 
-        // Check if already enrolled
         $alreadyEnrolled = CourseBooking::where('course_id', $id)->where('user_id', auth()->id())->where('payment_status', '!=', 'cancelled')->exists();
 
         if ($alreadyEnrolled) {
