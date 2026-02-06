@@ -14,4 +14,5 @@ class CourseBooking extends Model
 
     public function course(){ return $this->belongsTo(Course::class); }
     public function user(){ return $this->belongsTo(\App\Models\User::class); }
+    public function payment(){ return $this->hasOne(Payments::class); }
 }

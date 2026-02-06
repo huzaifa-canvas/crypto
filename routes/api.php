@@ -38,12 +38,17 @@ Route::post('/verify-reset-password', [AuthController::class, 'verifyAndReset'])
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [AuthController::class, 'user']);
+    Route::post('/user/update', [AuthController::class, 'updateProfile']);
     Route::post('/reset-password', [AuthController::class, 'changePassword']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::get('/course-categories', [CourseController::class, 'activeCategories']);
     Route::get('/courses', [CourseController::class, 'activeCourses']);
+    Route::get('/course/{id}', [CourseController::class, 'activeCourse']);
     Route::get('/featured-courses', [CourseController::class, 'featuredCourses']);
+
+    Route::get('/config/stripe-key', [CourseController::class, 'getStripeKey']);
+    Route::get('/user/course-counts', [CourseController::class, 'courseCounts']);
 
     Route::post('/course/{id}/rate', [CourseController::class, 'addCourseRate']);
     Route::get('/course/{id}/ratings', [CourseController::class, 'getRatings']);
@@ -51,9 +56,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/course/{id}/book', [CourseController::class, 'bookCourse']);
     Route::post('/booking/{id}/payment-status', [CourseController::class, 'updatePaymentStatus']);
     Route::get('/my-courses', [CourseController::class, 'myCourses']);
+    Route::get('/my-course/{id}', [CourseController::class, 'myCourse']);
 
     Route::post('/courses/progress/{booking_id}/{session_id}', [CourseController::class, 'markSessionComplete']);
-
-
-
 });

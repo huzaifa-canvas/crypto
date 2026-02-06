@@ -13,9 +13,10 @@ class Payments extends Model
 
     protected $fillable = [
         'user_id',
-        'course_id',
+        'course_booking_id',
+        'amount',
         'status',
-        'payment_intent_id',
+        'charge_id',
         'currency',
     ];
 }

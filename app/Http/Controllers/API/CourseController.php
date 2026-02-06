@@ -10,7 +10,8 @@ use App\Models\CourseCategorie;
 use App\Models\CourseProgress;
 use App\Models\CourseRating;
 use App\Models\CourseSession;
-use App\Models\Payment;
+use App\Models\Payments;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 use Stripe\Stripe;
@@ -24,7 +25,7 @@ class CourseController extends Controller
     // 1: Active Categories
     public function activeCategories()
     {
-        $categories = CourseCategorie::where('status', true)->latest()->paginate(10);
+        $categories = CourseCategorie::where('status', true)->latest()->paginate(20);
         return response()->json([
             'status' => true,
             'categories' => $categories
@@ -32,19 +33,65 @@ class CourseController extends Controller
     }
 
     // 2: Active Courses
-    public function activeCourses()
+    // 2: Active Courses
+    public function activeCourses(Request $request)
     {
-        $courses = Course::with('category', 'sessions')->where('status', true)->latest()->paginate(10);
+        $query = Course::with('category')->where('status', true);
+
+        // Filter by Category
+        if ($request->has('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+
+        // Filter by Price Range
+        if ($request->has('price_min')) {
+            $query->where('price', '>=', $request->price_min);
+        }
+
+        if ($request->has('price_max')) {
+            $query->where('price', '<=', $request->price_max);
+        }
+
+        // Search Filter
+        if ($request->has('search')) {
+            $query->where(function($q) use ($request) {
+                $q->where('name', 'like', '%' . $request->search . '%')
+                  ->orWhere('description', 'like', '%' . $request->search . '%');
+            });
+        }
+
+        $courses = $query->latest()->paginate(20);
+
         return response()->json([
             'status' => true,
             'courses' => $courses
         ]);
     }
 
+    // 2.1: Single Active Course
+    public function activeCourse(Request $request, $id)
+    {
+        $course = Course::with(['category'])
+        ->where('status', true)
+        ->find($id);
+
+        if (!$course) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Course not found or inactive.'
+            ], 404);
+        }
+
+        return response()->json([
+            'status' => true,
+            'course' => $course
+        ]);
+    }
+
     // 3: Featured Courses
     public function featuredCourses()
     {
-        $featuredCourses = Course::with('category', 'sessions')->where('status', true)
+        $featuredCourses = Course::with('category')->where('status', true)
             ->where('featured', true)
             ->get();
         return response()->json([
@@ -102,7 +149,7 @@ class CourseController extends Controller
         $course = Course::with('ratings') // user ka naam load karne ke liye
             ->findOrFail($id);
 
-        $ratings = $course->ratings()->with('user:id,first_name,last_name')->latest()->paginate(10);
+        $ratings = $course->ratings()->with('user:id,first_name,last_name')->latest()->paginate(20);
 
         $averageRating = round($course->ratings()->avg('rating'), 2);
 
@@ -117,7 +164,7 @@ class CourseController extends Controller
     public function bookCourse(Request $request, $id)
     {
         $validator = Validator::make($request->all(), [
-            'payment_status' => 'required|in:pending,paid,cancelled'
+            'stripe_token' => 'required|string',
         ]);
 
         if ($validator->fails()) {
@@ -126,6 +173,7 @@ class CourseController extends Controller
 
         $course = Course::findOrFail($id);
 
+        // Check if already enrolled
         $alreadyEnrolled = CourseBooking::where('course_id', $id)->where('user_id', auth()->id())->where('payment_status', '!=', 'cancelled')->exists();
 
         if ($alreadyEnrolled) {
@@ -136,59 +184,73 @@ class CourseController extends Controller
         }
 
         try {
+            Stripe::setApiKey(config('services.stripe.secret'));
 
+            $user = auth()->user();
 
-          Stripe::setApiKey(config('services.stripe.secret'));
-            $paymentIntent = PaymentIntent::create([
+            $charge = \Stripe\Charge::create([
                 'amount' => (int) ($course->price * 100),
                 'currency' => 'usd',
-                'payment_method' => $request->payment_method,
-                'customer' =>  auth()->id(),
-                'confirmation_method' => 'automatic',
-                'confirm' => true,
-                'description' => $course->description ?? 'One-time payment',
-                'statement_descriptor_suffix' => 'Course Fee',
+                'source' => $request->stripe_token,
+                'description' => $course->name,
                 'metadata' => [
-                    'user_id' => auth()->id(),
-                ],
-            ], [
-                'idempotency_key' => uniqid('pi_', true),
+                    'user_id' => $user->id,
+                    'course_id' => $id,
+                    'user_name' => $user->first_name . ' ' . $user->last_name,
+                    'email' => $user->email,
+                    'phone' => $user->phone ?? '',
+                ]
             ]);
-            $paymentData  = new Payment();
-            $paymentData->user_id = auth()->id();
-            $paymentData->course_booking_id = $booking->id;
-            $paymentData->amount = $paymentIntent->amount / 100;
-            $paymentData->currency = $paymentIntent->currency;
-            $paymentData->payment_intent_id = $paymentIntent->id;
-            $paymentData->status = $paymentIntent->status;
-            $paymentData->save();
 
-            $booking = CourseBooking::create([
-                'course_id' => $id,
-                'user_id' => auth()->id(),
-                'payment_status' => $paymentIntent->status,
-                'booking_date' => now()
-            ]);
-            return response()->json([
-                'status' => 'success',
-                 'message' => 'Course booked successfully.',
-                'data' => [
-                    'booking' => $booking,
-                    'payment_intent_id' => $paymentIntent->id,
-                    'amount' => $paymentIntent->amount / 100,
-                    'currency' => $paymentIntent->currency,
-                    'status' => $paymentIntent->status,
-                ],
-            ], 200);
+            if($charge->status === 'succeeded') {
+                DB::beginTransaction();
+                $booking = CourseBooking::create([
+                    'course_id' => $id,
+                    'user_id' => auth()->id(),
+                    'payment_status' => 'paid',
+                    'booking_date' => now(),
+                    'course_status' => 'not_started', 
+                    'progress' => 0
+                ]);
+
+                $paymentData = Payments::create([
+                    'user_id' => auth()->id(),
+                    'course_booking_id' => $booking->id,
+                    'amount' => $charge->amount / 100,
+                    'currency' => $charge->currency,
+                    'charge_id' => $charge->id,
+                    'status' => $charge->status,
+                ]);
+                
+
+                DB::commit();
+
+                return response()->json([
+                    'status' => true,
+                    'message' => 'Course booked successfully.',
+                    'data' => [
+                        'booking' => $booking,
+                        'charge_id' => $charge->id,
+                        'amount' => $charge->amount / 100,
+                        'currency' => $charge->currency,
+                        'status' => $charge->status,
+                    ],
+                ], 200);
+               
+            } else {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Payment failed.',
+                ], 400);
+            }
 
         } catch (ApiErrorException $e) {
             return response()->json([
-                'status'  => 'error',
+                'status'  => false,
                 'message' => $e->getMessage(),
-                'stripe_code' => $e->getStripeCode(),
+                // 'stripe_code' => $e->getStripeCode(),
             ], 400);
         }
-
     }
 
     public function updatePaymentStatus(Request $request, $id)
@@ -214,7 +276,8 @@ class CourseController extends Controller
 
     public function myCourses(Request $request)
     {
-        $query = CourseBooking::with('course.sessions')->where('user_id', auth()->id());
+        $userId = auth()->id();
+        $query = CourseBooking::with(['course.sessions'])->where('user_id', $userId);
 
         if ($request->filled('course_status')) {
            $query->where('course_status', $request->course_status);
@@ -224,10 +287,46 @@ class CourseController extends Controller
            $query->where('payment_status', $request->payment_status);
         }
 
-        $courses = $query->latest()->paginate(10);
+        $courses = $query->latest()->paginate(20);
+
         return response()->json([
             'status' => true,
             'booking' => $courses
+        ]);
+    }
+
+    public function myCourse(Request $request, $id)
+    {
+        $userId = auth()->id();
+
+        // Join courses table to select course data
+        $booking = CourseBooking::where('id', $id)
+            ->where('user_id', $userId)
+            ->with(['payment', 'course.category', 'course.sessions' => function($query) use ($userId) {
+                $query->with(['progress' => function($q) use ($userId) {
+                     $q->where('user_id', $userId);
+                }]);
+            }])
+            ->first();
+
+        if (!$booking) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Booking not found.'
+            ], 404);
+        }
+
+        // Add completed flag to sessions
+        if ($booking->course && $booking->course->sessions) {
+            $booking->course->sessions->map(function ($session) {
+                $session->completed = $session->progress ? true : false;
+                return $session;
+            });
+        }
+
+        return response()->json([
+            'status' => true,
+            'data' => $booking
         ]);
     }
 
@@ -275,6 +374,41 @@ class CourseController extends Controller
         return response()->json([
             'status' => true,
             'message' => 'Session marked as complete successfully.'
+        ]);
+    }
+
+    public function getStripeKey()
+    {
+        return response()->json([
+            'status' => true,
+            'key' => config('services.stripe.key')
+        ]);
+    }
+
+    public function courseCounts(Request $request)
+    {
+        $userId = auth()->id();
+
+        if ($request->has('status')) {
+            $count = CourseBooking::where('user_id', $userId)
+                ->where('course_status', $request->status)
+                ->count();
+
+            return response()->json([
+                'status' => true,
+                'count' => $count
+            ]);
+        }
+
+        $counts = CourseBooking::where('user_id', $userId)
+            ->selectRaw('course_status, count(*) as count')
+            ->groupBy('course_status')
+            ->pluck('count', 'course_status');
+
+        return response()->json([
+            'status' => true,
+            'completed' => $counts['completed'] ?? 0,
+            'in_progress' => $counts['in_progress'] ?? 0
         ]);
     }
 }

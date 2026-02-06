@@ -134,6 +134,47 @@ class AuthController extends Controller
         }
     }
 
+    public function updateProfile(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'first_name' => 'required|string|max:255',
+            'last_name'  => 'required|string|max:255',
+            'phone'      => 'nullable|string|max:20',
+            'profile_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors(), 'status' => false], 422);
+        }
+
+        try {
+            $user = $request->user();
+            $data = [
+                'first_name' => $request->first_name,
+                'last_name'  => $request->last_name,
+                'phone'      => $request->phone,
+            ];
+
+            if ($request->hasFile('profile_image')) {
+                $image = $request->file('profile_image');
+                $imageName = time() . '.' . $image->extension();
+                $image->move(public_path('uploads/users'), $imageName);
+                $data['profile_image'] = 'uploads/users/' . $imageName;
+            }
+
+            $user->update($data);
+
+            return response()->json([
+                'status' => true,
+                'message' => 'Profile updated successfully',
+                'user' => $user
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json(['status' => false, 'errors' => [$e->getMessage()]], 500);
+        }
+    }
+
     public function forgotPassword(Request $request)
     {
         $validator = Validator::make($request->all(), [

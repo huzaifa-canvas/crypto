@@ -24,7 +24,8 @@ class User extends Authenticatable
         'phone',
         'password',
         'otp',
-        'otp_expires_at'
+        'otp_expires_at',
+        'profile_image'
     ];
 
     /**
