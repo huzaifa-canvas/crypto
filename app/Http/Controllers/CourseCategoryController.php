@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 use App\Models\CourseCategorie;
 use Illuminate\Http\Request;
 
-class CourseCategorieController extends Controller {
+class CourseCategoryController extends Controller {
 
     public function index()
     {

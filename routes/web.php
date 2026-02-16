@@ -1,9 +1,10 @@
 <?php
 
 use App\Http\Controllers\CourseBookingController;
-use App\Http\Controllers\CourseCategorieController;
+use App\Http\Controllers\CourseCategoryController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\CourseSessionController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,14 +36,21 @@ Route::middleware('auth')->group(function () {
 
 
 Route::middleware(['auth'])->group(function(){
-    Route::resource('/categories', CourseCategorieController ::class);
+    Route::resource('/categories', CourseCategoryController::class);
     Route::resource('/courses', CourseController::class);
     Route::post('/courses/{course}/sessions', [CourseSessionController::class,'store'])->name('courses.sessions.store');
     Route::put('/sessions/{session}', [CourseSessionController::class,'update'])->name('sessions.update');
     Route::delete('/sessions/{session}', [CourseSessionController::class,'destroy'])->name('sessions.destroy');
 
-    Route::post('/courses/{course}/book', [CourseBookingController::class,'store'])->name('courses.book');
-    Route::get('/bookings', [CourseBookingController::class,'index'])->name('bookings.index');
+    Route::post('/courses/{course}/modules', [App\Http\Controllers\CourseModuleController::class, 'store'])->name('courses.modules.store');
+    Route::put('/modules/{module}', [App\Http\Controllers\CourseModuleController::class, 'update'])->name('modules.update');
+    Route::delete('/modules/{module}', [App\Http\Controllers\CourseModuleController::class, 'destroy'])->name('modules.destroy');
+
+    Route::post('/courses/{course}/book', [CourseBookingController::class,'book'])->name('courses.book');
+    Route::resource('/bookings', CourseBookingController::class);
+    Route::resource('/payments', PaymentController::class)->only(['index', 'show']);
+    
+    Route::resource('/users', \App\Http\Controllers\UserController::class)->only(['index', 'show', 'destroy']);
 });
 
 require __DIR__.'/auth.php';

@@ -16,6 +16,7 @@ class Course extends Model
 
     public function category(){ return $this->belongsTo(CourseCategorie::class); }
     public function sessions(){ return $this->hasMany(CourseSession::class); }
+    public function modules() { return $this->hasMany(CourseModule::class)->orderBy('sort_order'); }
     public function ratings(){ return $this->hasMany(CourseRating::class); }
     public function bookings(){ return $this->hasMany(CourseBooking::class); }
 }

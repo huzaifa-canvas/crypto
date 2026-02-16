@@ -36,6 +36,12 @@ class CourseController extends Controller {
         return redirect()->route('courses.index')->with('success','Updated');
     }
 
+    public function show(Course $course)
+    {
+        $course->load(['modules.sessions']);
+        return view('courses.show', compact('course'));
+    }
+
     public function destroy(Course $course){ $course->delete(); return back()->with('success','Deleted'); }
 }
 
