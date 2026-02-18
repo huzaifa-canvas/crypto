@@ -48,7 +48,7 @@ Route::middleware(['auth'])->group(function(){
     Route::resource('/bookings', CourseBookingController::class);
     Route::resource('/payments', PaymentController::class)->only(['index', 'show']);
     
-    Route::resource('/users', \App\Http\Controllers\UserController::class)->only(['index', 'show', 'destroy']);
+    Route::resource('/users', \App\Http\Controllers\UserController::class)->only(['index', 'show', 'edit', 'update', 'destroy']);
 });
 
 require __DIR__.'/auth.php';
