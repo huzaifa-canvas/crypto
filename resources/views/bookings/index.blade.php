@@ -51,6 +51,7 @@
                                             {{ ucfirst(str_replace('_', ' ', $booking->course_status)) }}
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                            <a href="{{ route('bookings.show', $booking) }}" class="text-blue-600 dark:text-blue-400 hover:text-blue-900 mr-3">View</a>
                                             <a href="{{ route('bookings.edit', $booking) }}" class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 mr-3">Edit</a>
                                             <form action="{{ route('bookings.destroy', $booking) }}" method="POST" class="inline-block" onsubmit="return confirm('Are you sure?');">
                                                 @csrf
