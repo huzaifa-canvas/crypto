@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CourseRatings;
 use Illuminate\Http\Request;
 
-class CourseRatingsController extends Controller
+class CourseRatingController extends Controller
 {
     /**
      * Display a listing of the resource.
