@@ -49,6 +49,16 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        // Admin panel sirf admins ke liye. App users ka password sahi ho tab bhi andar nahi aa sakte.
+        if (! Auth::user()->isAdmin()) {
+            Auth::guard('web')->logout();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => 'This account does not have admin access.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

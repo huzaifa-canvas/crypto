@@ -1,25 +1,23 @@
-<x-guest-layout>
-    <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-        {{ __('Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.') }}
-    </div>
+<x-guest-layout title="Forgot password?" subtitle="No problem. Enter your email and we'll send you a link to reset it.">
+    <x-auth-session-status class="mb-6" :status="session('status')" />
 
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
-
-    <form method="POST" action="{{ route('password.email') }}">
+    <form method="POST" action="{{ route('password.email') }}" class="space-y-5">
         @csrf
 
-        <!-- Email Address -->
         <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+            <label for="email" class="form-label">Email address</label>
+            <div class="relative">
+                <x-icon name="envelope" class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus
+                       placeholder="you@example.com" class="form-input h-12 pl-11 @error('email') is-invalid @enderror">
+            </div>
+            <x-input-error :messages="$errors->get('email')" />
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            <x-primary-button>
-                {{ __('Email Password Reset Link') }}
-            </x-primary-button>
-        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-full">Email reset link</button>
+
+        <a href="{{ route('login') }}" class="flex items-center justify-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white">
+            <x-icon name="arrow-left" class="h-4 w-4" /> Back to sign in
+        </a>
     </form>
 </x-guest-layout>

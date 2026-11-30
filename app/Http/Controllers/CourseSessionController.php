@@ -13,6 +13,7 @@ class CourseSessionController extends Controller
             'module_id' => 'required|exists:course_modules,id',
             'title' => 'required|string|max:255',
             'file_path' => 'nullable|file',
+            'duration_minutes' => 'nullable|numeric|min:0|max:1440',
         ]);
 
         $filePath = null;
@@ -31,6 +32,7 @@ class CourseSessionController extends Controller
             'description' => $request->description,
             'file_path' => $filePath ?? '',
             'mime_type' => $mimeType ?? '',
+            'duration_seconds' => $this->durationSeconds($request),
         ]);
 
         return back()->with('success', 'Session added successfully.');
@@ -40,6 +42,7 @@ class CourseSessionController extends Controller
     {
         $request->validate([
             'title' => 'required|string|max:255',
+            'duration_minutes' => 'nullable|numeric|min:0|max:1440',
         ]);
 
         $data = $request->only('title', 'description', 'module_id');
@@ -48,6 +51,10 @@ class CourseSessionController extends Controller
             $file = $request->file('file_path');
             $data['file_path'] = $file->store('course_content', 'public');
             $data['mime_type'] = $file->getMimeType();
+        }
+
+        if ($request->has('duration_minutes')) {
+            $data['duration_seconds'] = $this->durationSeconds($request);
         }
 
         $session->update($data);
@@ -59,5 +66,13 @@ class CourseSessionController extends Controller
     {
         $session->delete();
         return back()->with('success', 'Session deleted successfully.');
+    }
+
+    /** "12.5" minutes → 750 seconds. Khali = null. */
+    private function durationSeconds(Request $request): ?int
+    {
+        return $request->filled('duration_minutes')
+            ? (int) round((float) $request->input('duration_minutes') * 60)
+            : null;
     }
 }

@@ -1,29 +1,48 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full dark">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
+        <title>{{ $title ? strip_tags($title) . ' · ' : '' }}{{ config('app.name') === 'Laravel' ? 'Billions Crypto Academy' : config('app.name') }}</title>
+        @include('partials.favicon')
 
         <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+        <link href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600&display=swap" rel="stylesheet">
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans text-gray-900 antialiased">
-        <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-gray-100 dark:bg-gray-900">
-            <div>
-                <a href="/">
-                    <x-application-logo class="w-20 h-20 fill-current text-gray-500" />
-                </a>
-            </div>
+    <body class="h-full font-sans antialiased">
+        <div class="relative flex min-h-full flex-col items-center justify-center overflow-hidden px-5 py-12 sm:px-8">
+            {{-- Soft gold glow, app ke onboarding jaisa --}}
+            <div class="pointer-events-none absolute left-1/2 top-0 h-80 w-[36rem] -translate-x-1/2 rounded-full bg-brand-300/10 blur-3xl" aria-hidden="true"></div>
 
-            <div class="w-full sm:max-w-md mt-6 px-6 py-4 bg-white dark:bg-gray-800 shadow-md overflow-hidden sm:rounded-lg">
-                {{ $slot }}
+            <div class="relative w-full max-w-md">
+                <div class="mb-10 flex justify-center">
+                    <a href="/" aria-label="Home"><x-application-logo stacked /></a>
+                </div>
+
+                <div class="text-center">
+                    @if ($title)
+                        <h1 class="text-3xl font-semibold sm:text-4xl">{{ $title }}</h1>
+                    @endif
+                    @if ($subtitle)
+                        <p class="mt-2 text-sm text-slate-300">{{ $subtitle }}</p>
+                    @endif
+                </div>
+
+                <div class="mt-8">
+                    {{ $slot }}
+                </div>
+
+                <p class="mt-12 text-center text-xs text-slate-500">
+                    &copy; {{ date('Y') }} Billions Crypto Academy · Admin Console
+                </p>
             </div>
         </div>
     </body>

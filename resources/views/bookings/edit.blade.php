@@ -1,67 +1,54 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-            {{ __('Edit Booking') }}
-        </h2>
+<x-app-layout title="Edit booking #{{ $booking->id }}" subtitle="Update payment status and learning progress.">
+    <x-slot name="breadcrumb">
+        <a href="{{ route('bookings.index') }}" class="hover:text-slate-900 dark:hover:text-white">Bookings</a> /
+        <a href="{{ route('bookings.show', $booking) }}" class="hover:text-slate-900 dark:hover:text-white">#{{ $booking->id }}</a> / Edit
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 text-gray-900 dark:text-gray-100">
-                    <form action="{{ route('bookings.update', $booking) }}" method="POST" class="space-y-6">
-                        @csrf
-                        @method('PUT')
+    <form action="{{ route('bookings.update', $booking) }}" method="POST" class="mx-auto max-w-3xl">
+        @csrf
+        @method('PUT')
 
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">User</label>
-                                <div class="mt-1 p-2 bg-gray-100 dark:bg-gray-700 rounded-md">
-                                    {{ $booking->user->name ?? 'N/A' }} 
-                                    <span class="text-xs text-gray-500">({{ $booking->user->email ?? '' }})</span>
-                                </div>
-                            </div>
-                            
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Course</label>
-                                <div class="mt-1 p-2 bg-gray-100 dark:bg-gray-700 rounded-md">
-                                    {{ $booking->course->name ?? 'N/A' }}
-                                </div>
-                            </div>
-
-                            <div>
-                                <label for="payment_status" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Payment Status</label>
-                                <select name="payment_status" id="payment_status" class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
-                                    <option value="pending" {{ $booking->payment_status == 'pending' ? 'selected' : '' }}>Pending</option>
-                                    <option value="paid" {{ $booking->payment_status == 'paid' ? 'selected' : '' }}>Paid</option>
-                                    <option value="cancelled" {{ $booking->payment_status == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label for="course_status" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Course Status</label>
-                                <select name="course_status" id="course_status" class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
-                                    <option value="not_started" {{ $booking->course_status == 'not_started' ? 'selected' : '' }}>Not Started</option>
-                                    <option value="in_progress" {{ $booking->course_status == 'in_progress' ? 'selected' : '' }}>In Progress</option>
-                                    <option value="completed" {{ $booking->course_status == 'completed' ? 'selected' : '' }}>Completed</option>
-                                </select>
-                            </div>
-
-                             <div>
-                                <label for="progress" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Progress (%)</label>
-                                <input type="number" min="0" max="100" name="progress" id="progress" value="{{ old('progress', $booking->progress) }}" class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
-                            </div>
-                        </div>
-
-                        <div class="flex items-center justify-end mt-4">
-                            <a href="{{ route('bookings.index') }}" class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 mr-4">Cancel</a>
-                            <button type="submit" class="inline-flex items-center px-4 py-2 bg-gray-800 dark:bg-gray-200 border border-transparent rounded-md font-semibold text-xs text-white dark:text-gray-800 uppercase tracking-widest hover:bg-gray-700 dark:hover:bg-white focus:bg-gray-700 dark:focus:bg-white active:bg-gray-900 dark:active:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition ease-in-out duration-150">
-                                Update Booking
-                            </button>
-                        </div>
-                    </form>
+        <div class="card">
+            <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div class="flex items-center gap-3 rounded-xl bg-slate-50 p-4 dark:bg-slate-900/40">
+                    <span class="avatar h-10 w-10 text-sm">{{ $booking->user->initials ?? '?' }}</span>
+                    <div class="min-w-0">
+                        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Student</p>
+                        <p class="truncate font-semibold text-slate-900 dark:text-white">{{ $booking->user->name ?? 'Deleted user' }}</p>
+                        <p class="truncate text-xs text-slate-500">{{ $booking->user->email ?? '' }}</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3 rounded-xl bg-slate-50 p-4 dark:bg-slate-900/40">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300">
+                        <x-icon name="academic-cap" class="h-5 w-5" />
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Course</p>
+                        <p class="truncate font-semibold text-slate-900 dark:text-white">{{ $booking->course->name ?? 'Deleted course' }}</p>
+                        <p class="truncate text-xs text-slate-500">{{ $booking->course && $booking->course->payment_status === 'paid' ? '$' . number_format((float) $booking->course->price, 2) : 'Free' }}</p>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
+
+        <div class="card mt-6">
+            <div class="card-header">
+                <h3 class="card-title">Booking status</h3>
+            </div>
+            <div class="card-body space-y-5">
+                <x-field label="Booking date" for="booking_date" class="sm:w-1/2 sm:pr-2.5">
+                    <input type="date" name="booking_date" id="booking_date"
+                           value="{{ old('booking_date', $booking->booking_date ? \Carbon\Carbon::parse($booking->booking_date)->format('Y-m-d') : '') }}"
+                           class="form-input @error('booking_date') is-invalid @enderror">
+                </x-field>
+
+                @include('bookings._status-fields', ['booking' => $booking])
+            </div>
+        </div>
+
+        <div class="mt-6 flex items-center justify-end gap-3">
+            <a href="{{ route('bookings.show', $booking) }}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary"><x-icon name="check-circle" class="h-4 w-4" /> Save changes</button>
+        </div>
+    </form>
 </x-app-layout>

@@ -1,3 +1,248 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Billions Crypto Academy admin theme
+ * App jaisa: dark plum background, gold (#F6D48B) accents, pill buttons/inputs,
+ * uppercase "Clash Display" headings, "DM Sans" body.
+ * Panel hamesha dark hai (<html class="dark">), is liye classes yahan seedhe dark values use karti hain.
+ */
+
+[x-cloak] { display: none !important; }
+
+@layer base {
+    :root {
+        color-scheme: dark;
+    }
+
+    body {
+        @apply bg-slate-950 font-sans text-slate-300;
+        /* App jaisa halka "starfield" texture */
+        background-image:
+            radial-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+            radial-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px);
+        background-size: 46px 46px, 29px 29px;
+        background-position: 0 0, 13px 17px;
+        background-attachment: fixed;
+    }
+
+    h1, h2 {
+        @apply font-display uppercase tracking-wide text-white;
+    }
+
+    ::selection {
+        @apply bg-brand-300 text-slate-950;
+    }
+
+    /* Native date/time pickers ka icon white inputs par dikhe */
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="time"]::-webkit-calendar-picker-indicator,
+    input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+        @apply cursor-pointer opacity-70;
+    }
+
+    /* Scrollbars */
+    * {
+        scrollbar-color: theme('colors.slate.700') transparent;
+        scrollbar-width: thin;
+    }
+}
+
+@layer components {
+    /* ---------- Typography helpers ---------- */
+    .heading {
+        @apply font-display uppercase tracking-wide text-white;
+    }
+    .price {
+        @apply font-semibold text-brand-300;
+    }
+
+    /* ---------- Cards ---------- */
+    .card {
+        @apply rounded-3xl bg-slate-800/80 shadow-soft ring-1 ring-white/[0.06] backdrop-blur-sm;
+        background-image: linear-gradient(180deg, rgb(255 255 255 / 0.03), transparent 60%);
+    }
+    .card-header {
+        @apply flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-4 sm:px-6;
+    }
+    .card-title {
+        @apply font-display text-base font-medium uppercase tracking-wide text-white;
+    }
+    .card-subtitle {
+        @apply text-sm text-slate-400;
+    }
+    .card-body {
+        @apply p-5 sm:p-6;
+    }
+    /* Gold border wala highlighted card (app ka "Total Earning" / selected consultant) */
+    .card-highlight {
+        @apply ring-1 ring-brand-300/60;
+    }
+
+    /* ---------- Forms (app ki tarah white pill inputs) ---------- */
+    .form-label {
+        @apply mb-1.5 block text-sm font-medium text-slate-200;
+    }
+    .form-label .req {
+        @apply text-rose-400;
+    }
+    .form-input,
+    .form-select,
+    .form-textarea {
+        @apply block w-full border-0 bg-white text-sm text-slate-950 shadow-sm ring-1 ring-inset ring-transparent
+               placeholder:text-slate-500
+               focus:ring-2 focus:ring-inset focus:ring-brand-400 focus:outline-none
+               disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500;
+    }
+    .form-input,
+    .form-select {
+        @apply h-11 rounded-full px-5;
+    }
+    .form-select {
+        @apply pr-10;
+    }
+    .form-textarea {
+        @apply rounded-2xl px-5 py-3;
+    }
+    .form-input.is-invalid,
+    .form-select.is-invalid,
+    .form-textarea.is-invalid {
+        @apply ring-2 ring-rose-400 focus:ring-rose-400;
+    }
+    .form-hint {
+        @apply mt-1.5 text-xs text-slate-400;
+    }
+    .form-error {
+        @apply mt-1.5 text-xs font-medium text-rose-400;
+    }
+    .form-checkbox {
+        @apply h-4 w-4 rounded border-2 border-brand-300/80 bg-transparent text-brand-300
+               focus:ring-brand-300 focus:ring-offset-slate-900;
+    }
+    .form-file {
+        @apply block w-full cursor-pointer text-sm text-slate-300
+               file:mr-4 file:cursor-pointer file:rounded-full file:border-0 file:bg-brand-300 file:px-5 file:py-2.5
+               file:text-sm file:font-semibold file:text-slate-950 hover:file:bg-brand-200;
+    }
+    .form-section-title {
+        @apply font-display text-sm font-medium uppercase tracking-wide text-white;
+    }
+    .form-section-desc {
+        @apply mt-1 text-sm text-slate-400;
+    }
+
+    /* ---------- Buttons (pill) ---------- */
+    .btn {
+        @apply inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-sm font-semibold transition
+               focus:outline-none focus-visible:ring-4 disabled:cursor-not-allowed disabled:opacity-60;
+    }
+    .btn-sm {
+        @apply h-8 px-3.5 text-xs;
+    }
+    .btn-lg {
+        @apply h-12 px-7 text-base uppercase tracking-wide;
+    }
+    .btn-primary {
+        @apply bg-brand-300 text-slate-950 shadow-sm shadow-brand-300/20 hover:bg-brand-200 focus-visible:ring-brand-300/40;
+    }
+    .btn-secondary {
+        @apply bg-white text-slate-950 hover:bg-slate-100 focus-visible:ring-white/30;
+    }
+    .btn-outline {
+        @apply bg-transparent text-brand-300 ring-1 ring-inset ring-brand-300/60 hover:bg-brand-300/10 focus-visible:ring-brand-300/40;
+    }
+    .btn-danger {
+        @apply bg-rose-500 text-white hover:bg-rose-600 focus-visible:ring-rose-500/30;
+    }
+    .btn-ghost {
+        @apply text-slate-300 hover:bg-white/[0.06] hover:text-white;
+    }
+
+    /* Small round icon action buttons used in tables */
+    .icon-btn {
+        @apply inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition
+               hover:bg-white/[0.08] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300/60;
+    }
+    .icon-btn-danger {
+        @apply hover:bg-rose-500/10 hover:text-rose-400;
+    }
+
+    /* ---------- Segmented tabs (app ke "In Progress / Completed" pills) ---------- */
+    .tabs {
+        @apply inline-flex rounded-full bg-white p-1 text-sm font-semibold;
+    }
+    .tab {
+        @apply rounded-full px-4 py-1.5 text-slate-800 transition hover:text-slate-950;
+    }
+    .tab-active {
+        @apply bg-brand-300 text-slate-950 shadow-sm;
+    }
+
+    /* ---------- Chips (app ke expertise tags) ---------- */
+    .chip {
+        @apply inline-flex items-center gap-1.5 rounded-full bg-brand-300 px-3 py-1 text-xs font-semibold text-slate-950;
+    }
+    .chip-muted {
+        @apply inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1 text-xs font-medium text-slate-200 ring-1 ring-inset ring-white/10;
+    }
+
+    /* ---------- Tables ---------- */
+    .table-wrap {
+        @apply overflow-x-auto;
+    }
+    .table {
+        @apply min-w-full text-sm;
+    }
+    .table thead th {
+        @apply whitespace-nowrap bg-white/[0.03] px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400;
+    }
+    .table tbody tr {
+        @apply border-t border-white/[0.06] transition-colors hover:bg-white/[0.03];
+    }
+    .table tbody td {
+        @apply whitespace-nowrap px-5 py-3.5 align-middle text-slate-300;
+    }
+
+    /* ---------- Badges ---------- */
+    .badge {
+        @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset;
+    }
+    .badge::before {
+        content: '';
+        @apply h-1.5 w-1.5 rounded-full bg-current opacity-80;
+    }
+    .badge-green  { @apply bg-emerald-500/10 text-emerald-300 ring-emerald-400/25; }
+    .badge-yellow { @apply bg-brand-300/10 text-brand-300 ring-brand-300/30; }
+    .badge-red    { @apply bg-rose-500/10 text-rose-300 ring-rose-400/25; }
+    .badge-blue   { @apply bg-sky-500/10 text-sky-300 ring-sky-400/25; }
+    .badge-indigo { @apply bg-violet-500/10 text-violet-300 ring-violet-400/25; }
+    .badge-gray   { @apply bg-white/[0.06] text-slate-300 ring-white/10; }
+
+    /* ---------- Misc ---------- */
+    .avatar {
+        @apply inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-200 to-brand-500 font-semibold text-slate-950;
+    }
+    .thumb {
+        @apply shrink-0 rounded-2xl object-cover ring-1 ring-white/10;
+    }
+    .link {
+        @apply font-medium text-brand-300 underline-offset-4 hover:text-brand-200 hover:underline;
+    }
+    .dl-row {
+        @apply flex items-center justify-between gap-4 py-3 text-sm;
+    }
+    .dl-row dt {
+        @apply text-slate-400;
+    }
+    .dl-row dd {
+        @apply text-right font-medium text-slate-100;
+    }
+    /* Gold progress bar (app ka "38% Complete") */
+    .progress {
+        @apply h-1.5 overflow-hidden rounded-full bg-white;
+    }
+    .progress > span {
+        @apply block h-full rounded-full bg-brand-300;
+    }
+}

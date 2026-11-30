@@ -12,7 +12,8 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
+        // Consultation reminders (1 ghanta pehle) + khatam sessions ko "completed"
+        $schedule->command('consultations:process')->everyFiveMinutes()->withoutOverlapping();
     }
 
     /**

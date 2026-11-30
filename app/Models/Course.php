@@ -11,7 +11,8 @@ class Course extends Model
 
     protected $fillable = [
         'category_id','name','slug','author','price','description',
-        'featured','status','payment_status','feature_image','rating'
+        'featured','status','payment_status','feature_image','rating',
+        'what_you_learn','preview_video'
     ];
 
     public function category(){ return $this->belongsTo(CourseCategorie::class); }

@@ -17,3 +17,7 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+
+# API docs for the mobile team (Postman collection + HTML guide): local only
+/docs/postman/
+/docs/api/

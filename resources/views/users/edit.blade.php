@@ -1,61 +1,52 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-            {{ __('Edit User') }}: {{ $user->first_name }} {{ $user->last_name }}
-        </h2>
+<x-app-layout title="Edit user" :subtitle="$user->name">
+    <x-slot name="breadcrumb">
+        <a href="{{ route('users.index') }}" class="hover:text-slate-900 dark:hover:text-white">Users</a> /
+        <a href="{{ route('users.show', $user) }}" class="hover:text-slate-900 dark:hover:text-white">{{ $user->name }}</a> / Edit
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 text-gray-900 dark:text-gray-100">
-                    <form action="{{ route('users.update', $user) }}" method="POST" class="space-y-6">
-                        @csrf
-                        @method('PUT')
+    <form action="{{ route('users.update', $user) }}" method="POST" class="mx-auto max-w-3xl">
+        @csrf
+        @method('PUT')
 
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div>
-                                <label for="first_name" class="block text-sm font-medium text-gray-700 dark:text-gray-300">First Name</label>
-                                <input type="text" name="first_name" id="first_name" value="{{ old('first_name', $user->first_name) }}" class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm" required>
-                                @error('first_name')
-                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                                @enderror
-                            </div>
-
-                            <div>
-                                <label for="last_name" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Last Name</label>
-                                <input type="text" name="last_name" id="last_name" value="{{ old('last_name', $user->last_name) }}" class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm" required>
-                                @error('last_name')
-                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                                @enderror
-                            </div>
-
-                            <div>
-                                <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Email</label>
-                                <input type="email" name="email" id="email" value="{{ old('email', $user->email) }}" class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm" required>
-                                @error('email')
-                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                                @enderror
-                            </div>
-
-                            <div>
-                                <label for="phone" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Phone</label>
-                                <input type="text" name="phone" id="phone" value="{{ old('phone', $user->phone) }}" class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
-                                @error('phone')
-                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="flex items-center justify-end mt-4">
-                            <a href="{{ route('users.index') }}" class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 mr-4">Cancel</a>
-                            <button type="submit" class="inline-flex items-center px-4 py-2 bg-gray-800 dark:bg-gray-200 border border-transparent rounded-md font-semibold text-xs text-white dark:text-gray-800 uppercase tracking-widest hover:bg-gray-700 dark:hover:bg-white focus:bg-gray-700 dark:focus:bg-white active:bg-gray-900 dark:active:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition ease-in-out duration-150">
-                                Update User
-                            </button>
-                        </div>
-                    </form>
+        <div class="card">
+            <div class="card-header">
+                <div class="flex items-center gap-3">
+                    <span class="avatar h-10 w-10 text-sm">{{ $user->initials }}</span>
+                    <div>
+                        <h3 class="card-title">Personal information</h3>
+                        <p class="card-subtitle">Member since {{ $user->created_at?->format('M d, Y') }}</p>
+                    </div>
                 </div>
             </div>
+            <div class="card-body grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <x-field label="First name" for="first_name" required>
+                    <input type="text" name="first_name" id="first_name" value="{{ old('first_name', $user->first_name) }}" required
+                           class="form-input @error('first_name') is-invalid @enderror">
+                </x-field>
+                <x-field label="Last name" for="last_name" required>
+                    <input type="text" name="last_name" id="last_name" value="{{ old('last_name', $user->last_name) }}" required
+                           class="form-input @error('last_name') is-invalid @enderror">
+                </x-field>
+                <x-field label="Email address" for="email" required>
+                    <div class="relative">
+                        <x-icon name="envelope" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <input type="email" name="email" id="email" value="{{ old('email', $user->email) }}" required
+                               class="form-input pl-10 @error('email') is-invalid @enderror">
+                    </div>
+                </x-field>
+                <x-field label="Phone" for="phone">
+                    <div class="relative">
+                        <x-icon name="phone" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <input type="text" name="phone" id="phone" value="{{ old('phone', $user->phone) }}" placeholder="+1 555 000 0000"
+                               class="form-input pl-10 @error('phone') is-invalid @enderror">
+                    </div>
+                </x-field>
+            </div>
         </div>
-    </div>
+
+        <div class="mt-6 flex items-center justify-end gap-3">
+            <a href="{{ route('users.show', $user) }}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary"><x-icon name="check-circle" class="h-4 w-4" /> Save changes</button>
+        </div>
+    </form>
 </x-app-layout>

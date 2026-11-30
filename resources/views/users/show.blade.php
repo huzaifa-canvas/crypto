@@ -1,83 +1,95 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-            {{ __('User Details') }}: {{ $user->first_name }} {{ $user->last_name }}
-        </h2>
+<x-app-layout :title="$user->name" subtitle="User profile and enrolled courses.">
+    <x-slot name="breadcrumb">
+        <a href="{{ route('users.index') }}" class="hover:text-slate-900 dark:hover:text-white">Users</a> / Profile
+    </x-slot>
+    <x-slot name="actions">
+        <a href="{{ route('bookings.create', ['user' => $user->id]) }}" class="btn btn-secondary"><x-icon name="plus" class="h-4 w-4" /> Enrol in course</a>
+        <a href="{{ route('users.edit', $user) }}" class="btn btn-primary"><x-icon name="pencil" class="h-4 w-4" /> Edit user</a>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            <!-- User Info -->
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 text-gray-900 dark:text-gray-100">
-                    <h3 class="text-lg font-medium border-b pb-2 mb-4 dark:border-gray-700">Profile Information</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div>
-                            <p class="text-sm font-semibold text-gray-500">First Name</p>
-                            <p>{{ $user->first_name }}</p>
-                        </div>
-                        <div>
-                            <p class="text-sm font-semibold text-gray-500">Last Name</p>
-                            <p>{{ $user->last_name }}</p>
-                        </div>
-                        <div>
-                            <p class="text-sm font-semibold text-gray-500">Email</p>
-                            <p>{{ $user->email }}</p>
-                        </div>
-                        <div>
-                            <p class="text-sm font-semibold text-gray-500">Phone</p>
-                            <p>{{ $user->phone ?? 'N/A' }}</p>
-                        </div>
-                        <div>
-                            <p class="text-sm font-semibold text-gray-500">Joined</p>
-                            <p>{{ $user->created_at->format('F j, Y') }}</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    @php
+        $paidCount = $user->bookings->where('payment_status', 'paid')->count();
+        $completedCount = $user->bookings->where('course_status', 'completed')->count();
+    @endphp
 
-            <!-- Purchased Courses -->
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 text-gray-900 dark:text-gray-100">
-                    <h3 class="text-lg font-medium border-b pb-2 mb-4 dark:border-gray-700">Enrolled Courses ({{ $user->bookings->count() }})</h3>
-                    @if($user->bookings->isEmpty())
-                        <p class="text-gray-500 italic">No courses purchased.</p>
-                    @else
-                        <div class="overflow-x-auto">
-                            <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                                <thead class="bg-gray-50 dark:bg-gray-700">
-                                    <tr>
-                                        <th scope="col" class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Course</th>
-                                        <th scope="col" class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Booked Date</th>
-                                        <th scope="col" class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Payment Status</th>
-                                        <th scope="col" class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Progress</th>
-                                        <th scope="col" class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                                    @foreach($user->bookings as $booking)
-                                        <tr>
-                                            <td class="px-4 py-2 text-sm text-gray-900 dark:text-gray-100">{{ $booking->course->name ?? 'Deleted Course' }}</td>
-                                            <td class="px-4 py-2 text-sm text-gray-500 dark:text-gray-300">{{ $booking->booking_date ? \Carbon\Carbon::parse($booking->booking_date)->format('Y-m-d') : 'N/A' }}</td>
-                                            <td class="px-4 py-2 text-sm">
-                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{ $booking->payment_status === 'paid' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">
-                                                    {{ ucfirst($booking->payment_status) }}
-                                                </span>
-                                            </td>
-                                            <td class="px-4 py-2 text-sm text-gray-500 dark:text-gray-300">
-                                                {{ $booking->course_status }} ({{ $booking->progress }}%)
-                                            </td>
-                                            <td class="px-4 py-2 text-sm font-medium">
-                                                <a href="{{ route('bookings.edit', $booking) }}" class="text-indigo-600 hover:text-indigo-900">Manage</a>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    @endif
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {{-- Profile card --}}
+        <div class="card overflow-hidden">
+            <div class="h-24 bg-gradient-to-r from-brand-500 via-violet-500 to-fuchsia-500"></div>
+            <div class="card-body -mt-14">
+                @if ($user->profile_image)
+                    <img src="{{ asset('storage/' . $user->profile_image) }}" alt="" class="h-20 w-20 rounded-full object-cover ring-4 ring-white dark:ring-slate-800">
+                @else
+                    <span class="avatar h-20 w-20 text-2xl ring-4 ring-white dark:ring-slate-800">{{ $user->initials }}</span>
+                @endif
+                <h3 class="mt-3 text-lg font-semibold text-slate-900 dark:text-white">{{ $user->name }}</h3>
+                <p class="text-sm text-slate-500">{{ $user->email }}</p>
+
+                <div class="mt-5 grid grid-cols-3 divide-x divide-slate-100 rounded-xl bg-slate-50 py-3 text-center dark:divide-slate-700 dark:bg-slate-900/40">
+                    <div><p class="text-lg font-bold text-slate-900 dark:text-white">{{ $user->bookings->count() }}</p><p class="text-xs text-slate-500">Courses</p></div>
+                    <div><p class="text-lg font-bold text-slate-900 dark:text-white">{{ $paidCount }}</p><p class="text-xs text-slate-500">Paid</p></div>
+                    <div><p class="text-lg font-bold text-slate-900 dark:text-white">{{ $completedCount }}</p><p class="text-xs text-slate-500">Completed</p></div>
+                </div>
+
+                <dl class="mt-4 divide-y divide-slate-100 dark:divide-slate-700/60">
+                    <div class="dl-row"><dt class="flex items-center gap-2"><x-icon name="phone" class="h-4 w-4" /> Phone</dt><dd>{{ $user->phone ?: '—' }}</dd></div>
+                    <div class="dl-row"><dt class="flex items-center gap-2"><x-icon name="calendar" class="h-4 w-4" /> Joined</dt><dd>{{ $user->created_at?->format('M d, Y') }}</dd></div>
+                    <div class="dl-row"><dt class="flex items-center gap-2"><x-icon name="shield" class="h-4 w-4" /> Email</dt>
+                        <dd>@if ($user->email_verified_at)<span class="badge badge-green">Verified</span>@else<span class="badge badge-gray">Unverified</span>@endif</dd>
+                    </div>
+                </dl>
+            </div>
+        </div>
+
+        {{-- Enrolments --}}
+        <div class="card overflow-hidden lg:col-span-2">
+            <div class="card-header">
+                <div>
+                    <h3 class="card-title">Enrolled courses</h3>
+                    <p class="card-subtitle">{{ $user->bookings->count() }} {{ Str::plural('booking', $user->bookings->count()) }}</p>
                 </div>
             </div>
+            @if ($user->bookings->isNotEmpty())
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Course</th>
+                                <th>Booked</th>
+                                <th>Payment</th>
+                                <th>Progress</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($user->bookings as $booking)
+                                @php $progress = max(0, min(100, (int) $booking->progress)); @endphp
+                                <tr>
+                                    <td class="max-w-[16rem] truncate font-medium text-slate-900 dark:text-white">{{ $booking->course->name ?? 'Deleted course' }}</td>
+                                    <td>{{ $booking->booking_date ? \Carbon\Carbon::parse($booking->booking_date)->format('M d, Y') : '—' }}</td>
+                                    <td><x-status-badge :status="$booking->payment_status" /></td>
+                                    <td>
+                                        <div class="flex w-32 items-center gap-2">
+                                            <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700/60">
+                                                <div class="h-full rounded-full {{ $progress >= 100 ? 'bg-emerald-500' : 'bg-brand-500' }}" style="width: {{ $progress }}%"></div>
+                                            </div>
+                                            <span class="w-9 text-right text-xs font-semibold">{{ $progress }}%</span>
+                                        </div>
+                                    </td>
+                                    <td class="text-right">
+                                        <a href="{{ route('bookings.show', $booking) }}" class="icon-btn" title="View booking"><x-icon name="eye" class="h-[18px] w-[18px]" /></a>
+                                        <a href="{{ route('bookings.edit', $booking) }}" class="icon-btn" title="Manage"><x-icon name="pencil" class="h-[18px] w-[18px]" /></a>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <x-empty-state icon="academic-cap" title="Not enrolled in any course" description="Enrol this user manually or wait for them to book via the app.">
+                    <a href="{{ route('bookings.create', ['user' => $user->id]) }}" class="btn btn-primary btn-sm"><x-icon name="plus" class="h-4 w-4" /> Enrol in course</a>
+                </x-empty-state>
+            @endif
         </div>
     </div>
 </x-app-layout>

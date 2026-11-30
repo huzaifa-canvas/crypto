@@ -8,15 +8,27 @@ use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $users = User::latest()->paginate(15);
+        $users = User::withCount('bookings')
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $term = '%' . $request->search . '%';
+                $q->where(fn ($w) => $w->where('first_name', 'like', $term)
+                    ->orWhere('last_name', 'like', $term)
+                    ->orWhere('email', 'like', $term)
+                    ->orWhere('phone', 'like', $term));
+            })
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
         return view('users.index', compact('users'));
     }
 
     public function show(User $user)
     {
-        $user->load(['bookings.course']); // Load bookings and related courses
+        $user->load(['bookings' => fn ($q) => $q->latest(), 'bookings.course']);
+
         return view('users.show', compact('user'));
     }
 
@@ -36,14 +48,18 @@ class UserController extends Controller
 
         $user->update($validated);
 
-        return redirect()->route('users.index')->with('success', 'User updated successfully.');
+        return redirect()->route('users.show', $user)->with('success', 'User updated successfully.');
     }
 
     public function destroy(User $user)
     {
-        // Check if user has bookings before soft deleting (optional check, but soft delete handles it safely)
-        // Since we are using SoftDeletes, this will set deleted_at instead of removing the row.
+        if ($user->is(auth()->user())) {
+            return back()->with('error', 'You cannot deactivate your own account.');
+        }
+
+        // SoftDeletes: sets deleted_at, bookings are preserved.
         $user->delete();
-        return back()->with('success', 'User deactivated successfully.');
+
+        return redirect()->route('users.index')->with('success', 'User deactivated successfully.');
     }
 }

@@ -13,19 +13,31 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Carbon;
 use App\Mail\OtpMail;
+use App\Services\ReferralService;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
     // 🔐 Register
-    public function register(Request $request)
+    public function register(Request $request, ReferralService $referrals)
     {
         $validator = Validator::make($request->all(), [
-            'first_name'     => 'required|string|max:255',
-            'last_name'     => 'required|string|max:255',
-            'email'    => 'required|string|email|max:255|unique:users',
-            'phone'     => 'max:20',
-            'password' => 'required|string|min:6|confirmed',
+            // Sign Up screen par naam nahi hai: na bheja to email se ban jata hai
+            'first_name'    => 'nullable|string|max:255',
+            'last_name'     => 'nullable|string|max:255',
+            'email'         => 'required|string|email|max:255|unique:users',
+            'phone'         => 'nullable|string|max:20',
+            'password'      => 'required|string|min:6|confirmed',
+            'referral_code' => 'nullable|string|max:20',
+            'accept_terms'  => 'sometimes|accepted',
         ]);
+
+        $referrer = $referrals->findReferrer($request->referral_code);
+        $validator->after(function ($v) use ($request, $referrer) {
+            if ($request->filled('referral_code') && !$referrer) {
+                $v->errors()->add('referral_code', 'Invalid referral code.');
+            }
+        });
 
         if ($validator->fails()) {
             return response()->json(['errors' => $validator->errors(), 'status' => false], 422);
@@ -33,12 +45,16 @@ class AuthController extends Controller
 
         try{
             $user = User::create([
-                'first_name'     => $request->first_name,
-                'last_name'     => $request->last_name,
-                'email'    => $request->email,
-                'phone'     => $request->phone,
-                'password' => Hash::make($request->password),
+                'first_name'  => $request->first_name ?: Str::of(Str::before($request->email, '@'))->replaceMatches('/[^A-Za-z]+/', ' ')->trim()->title()->limit(50, '')->value() ?: 'User',
+                'last_name'   => $request->last_name ?? '',
+                'email'       => $request->email,
+                'phone'       => $request->phone,
+                'password'    => Hash::make($request->password),
+                'referred_by' => $referrer?->id,
             ]);
+
+            // Referral: referrer ke wallet mein signup bonus
+            $referrals->rewardSignup($user);
 
             $token = $user->createToken('api_token')->plainTextToken;
 
@@ -138,8 +154,9 @@ class AuthController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'first_name' => 'required|string|max:255',
-            'last_name'  => 'required|string|max:255',
+            'last_name'  => 'nullable|string|max:255',
             'phone'      => 'nullable|string|max:20',
+            'headline'   => 'nullable|string|max:100', // "Crypto Enthusiast"
             'profile_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
 
@@ -151,9 +168,13 @@ class AuthController extends Controller
             $user = $request->user();
             $data = [
                 'first_name' => $request->first_name,
-                'last_name'  => $request->last_name,
+                'last_name'  => $request->last_name ?? '',
                 'phone'      => $request->phone,
             ];
+
+            if ($request->has('headline')) {
+                $data['headline'] = $request->headline;
+            }
 
             if ($request->hasFile('profile_image')) {
                 $image = $request->file('profile_image');
@@ -204,13 +225,13 @@ class AuthController extends Controller
             });
 
             return response()->json([
-                'otp_for_testing' => $code,
+                'otp_for_testing' => app()->environment('local') ? $code : null, // production mein OTP leak nahi hona chahiye
                 'status' => true,
                 'message' => 'OTP sent to your email.',
             ]);
 
         } catch (\Exception $e) {
-            return response()->json(['status' => false, 'errors' => [$e->getMessage()], 'otp_for_testing' => $code], 500);
+            return response()->json(['status' => false, 'errors' => [$e->getMessage()], 'otp_for_testing' => app()->environment('local') ? ($code ?? null) : null], 500);
         }
     }
 

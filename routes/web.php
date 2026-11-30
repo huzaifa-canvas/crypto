@@ -23,17 +23,22 @@ Route::get('/', function () {
     return redirect('login');
 });
 
-Route::get('/dashboard', [App\Http\Controllers\DashboardController::class, 'index'])->middleware(['auth', 'verified'])->name('dashboard');
+// Public pages (privacy policy, terms, help): login ke baghair, app/store links ke liye
+Route::get('/pages/{slug}', [App\Http\Controllers\PageController::class, 'show'])
+    ->where('slug', '[a-z0-9-]+')
+    ->name('pages.show');
+
+Route::get('/dashboard',[App\Http\Controllers\DashboardController::class, 'index'])->middleware(['auth', 'admin'])->name('dashboard');
 // Route::get('/categories', [CourseCategorieController::class, 'index'])->name('categories');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 
-Route::middleware(['auth'])->group(function(){
+Route::middleware(['auth', 'admin'])->group(function(){
     Route::resource('/categories', CourseCategoryController::class);
     Route::resource('/courses', CourseController::class);
     Route::post('/courses/{course}/sessions', [CourseSessionController::class,'store'])->name('courses.sessions.store');
@@ -50,5 +55,8 @@ Route::middleware(['auth'])->group(function(){
     
     Route::resource('/users', \App\Http\Controllers\UserController::class)->only(['index', 'show', 'edit', 'update', 'destroy']);
 });
+
+// Consultations, referrals, forum moderation, settings (admin only)
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(__DIR__.'/admin.php');
 
 require __DIR__.'/auth.php';
