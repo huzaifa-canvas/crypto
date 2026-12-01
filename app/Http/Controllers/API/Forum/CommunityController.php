@@ -195,8 +195,10 @@ class CommunityController extends ForumController
     {
         $members = $community->members()
             ->select('users.id', 'users.first_name', 'users.last_name', 'users.profile_image')
+            // when() ke andar relation nahi, query builder milta hai: wherePivotIn wahan nahi chalta
+            // (pehle "Unknown column 'pivot_in'" 500 aata tha), is liye pivot column seedha
             ->when($request->query('role') === 'moderator', fn ($q) => $q
-                ->wherePivotIn('role', [Community::ROLE_OWNER, Community::ROLE_MODERATOR]))
+                ->whereIn('community_members.role', [Community::ROLE_OWNER, Community::ROLE_MODERATOR]))
             ->orderByRaw("CASE community_members.role WHEN 'owner' THEN 0 WHEN 'moderator' THEN 1 ELSE 2 END")
             ->orderBy('community_members.created_at')
             ->paginate($this->perPage());

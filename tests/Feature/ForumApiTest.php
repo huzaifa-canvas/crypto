@@ -66,6 +66,24 @@ class ForumApiTest extends TestCase
 
         $this->getJson('/api/forum/communities?filter=joined')->assertOk()->assertJsonCount(1, 'data');
 
+        // Members list + "Moderators" filter (pehle 500: Unknown column 'pivot_in')
+        $this->getJson("/api/forum/communities/{$community['id']}/members")->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.role', 'owner')
+            ->assertJsonPath('data.1.role', 'member');
+        $this->getJson("/api/forum/communities/{$community['id']}/members?role=moderator")->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $owner->id)
+            ->assertJsonPath('pagination.total', 1);
+
+        Sanctum::actingAs($owner);
+        $this->postJson("/api/forum/communities/{$community['id']}/moderators", ['user_id' => $member->id])->assertOk();
+        $mods = $this->getJson("/api/forum/communities/{$community['id']}/members?role=moderator")->assertOk()->json('data');
+        $this->assertSame(['owner', 'moderator'], array_column($mods, 'role'));
+        $this->deleteJson("/api/forum/communities/{$community['id']}/moderators/{$member->id}")->assertOk();
+        $this->getJson("/api/forum/communities/{$community['id']}/members?role=moderator")->assertJsonCount(1, 'data');
+        Sanctum::actingAs($member);
+
         $this->postJson("/api/forum/communities/{$community['id']}/leave")->assertOk()->assertJson(['members_count' => 1]);
         $this->postJson("/api/forum/communities/{$community['id']}/leave")->assertOk()->assertJson(['members_count' => 1]);
 
