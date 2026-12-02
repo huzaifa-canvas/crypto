@@ -5,7 +5,7 @@ namespace App\Support;
 /**
  * DB mein file paths do tarah ke hain:
  *  - "uploads/..."  → public/ folder mein (purana data, API uploads)
- *  - "courses/...", "course_content/..." → storage/app/public (admin panel uploads) → URL "storage/..."
+ *  - "courses/...", "course_content/..." → public/storage (public disk; admin panel uploads) → URL "storage/..."
  * Ye helper dono ka poora URL deta hai.
  */
 class Media

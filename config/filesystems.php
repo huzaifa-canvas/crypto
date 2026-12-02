@@ -38,7 +38,9 @@ return [
 
         'public' => [
             'driver' => 'local',
-            'root' => storage_path('app/public'),
+            // Seedha public/storage mein: staging (LiteSpeed shared hosting) symlink follow nahi karta,
+            // is liye wahan ye asli folder hai. Local par public/storage link hai, wahan bhi isi raste chalta hai.
+            'root' => public_path('storage'),
             'url' => env('APP_URL').'/storage',
             'visibility' => 'public',
             'throw' => false,
