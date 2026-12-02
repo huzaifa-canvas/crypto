@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -243,10 +244,30 @@ class GeneralAdminTest extends TestCase
         $this->put("/sessions/{$session->id}", ['title' => 'Intro', 'duration_minutes' => 10])->assertRedirect();
         $this->assertSame(600, (int) $session->fresh()->duration_seconds);
 
-        // Course delete removes preview file
+        // Doosre course ka module session mein nahi lag sakta
+        $otherModule = CourseModule::create(['course_id' => $draft->id, 'title' => 'Other', 'sort_order' => 1]);
+        $this->post("/courses/{$course->id}/sessions", ['module_id' => $otherModule->id, 'title' => 'Wrong'])->assertSessionHasErrors('module_id');
+
+        // Module delete: uske sessions aur unki files bhi delete
+        Storage::fake('public');
+        $module2 = CourseModule::create(['course_id' => $course->id, 'title' => 'Advanced', 'sort_order' => 2]);
+        $this->post("/courses/{$course->id}/sessions", [
+            'module_id' => $module2->id, 'title' => 'Charts', 'file_path' => UploadedFile::fake()->create('c.pdf', 10, 'application/pdf'),
+        ])->assertRedirect();
+        $charts = CourseSession::where('title', 'Charts')->firstOrFail();
+        Storage::disk('public')->assertExists($charts->file_path);
+        $this->delete("/modules/{$module2->id}")->assertRedirect();
+        $this->assertModelMissing($charts);
+        Storage::disk('public')->assertMissing($charts->file_path);
+        $this->assertModelExists($session); // doosre module ka session bacha rahe
+
+        // Course delete: modules, sessions aur preview file sab hat jate hain
         $video = $course->preview_video;
         $this->delete("/courses/{$course->id}")->assertRedirect();
         $this->assertFileDoesNotExist(public_path($video));
+        $this->assertSame(0, CourseModule::where('course_id', $course->id)->count());
+        $this->assertSame(0, CourseSession::where('course_id', $course->id)->count());
+        $this->assertModelExists($otherModule);
     }
 
     private array $previewFilesBefore = [];

@@ -118,8 +118,12 @@ class CourseController extends Controller
     public function destroy(Course $course)
     {
         $preview = $course->preview_video;
-        $course->delete();
+        $image = $course->feature_image;
+        $course->delete(); // modules + sessions + unki files Course model hata deta hai
         $this->deletePreviewVideo($preview);
+        if ($image && str_starts_with($image, 'courses/')) {
+            Storage::disk('public')->delete($image);
+        }
 
         return back()->with('success', 'Course deleted successfully.');
     }

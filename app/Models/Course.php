@@ -22,4 +22,13 @@ class Course extends Model
     public function modules() { return $this->hasMany(CourseModule::class)->orderBy('sort_order'); }
     public function ratings(){ return $this->hasMany(CourseRating::class); }
     public function bookings(){ return $this->hasMany(CourseBooking::class); }
+
+    protected static function booted(): void
+    {
+        // Course delete: modules + sessions + unki files. (DB cascade rows hata deta hai lekin files nahi)
+        static::deleting(function (Course $course) {
+            $course->modules()->get()->each->delete();
+            $course->sessions()->get()->each->delete();
+        });
+    }
 }

@@ -20,4 +20,10 @@ class CourseModule extends Model
     {
         return $this->hasMany(CourseSession::class, 'module_id')->orderBy('id');
     }
+
+    protected static function booted(): void
+    {
+        // Module ke saath uske sessions (aur unki files) bhi delete; bina module ke session nahi bachte
+        static::deleting(fn (CourseModule $module) => $module->sessions()->get()->each->delete());
+    }
 }

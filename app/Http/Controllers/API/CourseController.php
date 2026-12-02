@@ -516,20 +516,7 @@ class CourseController extends Controller
             ];
         }
 
-        // Jo lessons kisi module mein nahi
-        $loose = $course->sessions()->whereNull('module_id')->orderBy('id')->get();
-        if ($loose->isNotEmpty()) {
-            $lessons = $loose->map(fn ($s) => $lesson($s, ++$n))->all();
-            $modules[] = [
-                'id' => null,
-                'number' => count($modules) + 1,
-                'title' => count($modules) ? 'More Lessons' : 'Lessons',
-                'lessons_count' => count($lessons),
-                'duration_seconds' => array_sum(array_column($lessons, 'duration_seconds')),
-                'lessons' => $lessons,
-            ];
-        }
-
+        // Sirf modules ke andar wale lessons (admin panel jaisa). Bina module ke session ab nahi bante.
         return [
             'modules_count' => count($modules),
             'lessons_count' => $n,
