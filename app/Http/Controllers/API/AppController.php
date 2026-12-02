@@ -64,6 +64,7 @@ class AppController extends Controller
                     'id'                => $c->id,
                     'name'              => $c->name,
                     'price'             => (float) $c->price,
+                    'is_free'           => (bool) $c->is_free,
                     'author'            => $c->author,
                     'rating'            => (float) $c->rating,
                     'students_count'    => $c->students_count,

@@ -37,16 +37,17 @@ class CourseSeeder extends Seeder
         $courses = [];
         for ($i = 1; $i <= 8; $i++) {
             $name = $faker->sentence(3);
+            $isFree = $faker->boolean(30);
             $courses[] = [
                 'category_id'    => $faker->numberBetween(1, 8),
                 'name'           => ucfirst($name),
                 'slug'           => Str::slug($name) . '-' . $i,
                 'author'         => $faker->name(),
-                'price'          => $faker->randomFloat(2, 100, 1000),
+                'price'          => $isFree ? 0 : $faker->numberBetween(4, 100) * 5,
                 'description'    => $faker->paragraph(),
                 'featured'       => $faker->boolean(),
                 'status'         => $faker->boolean(),
-                'payment_status' => $faker->randomElement(['unpaid', 'paid']),
+                'is_free'        => $isFree,
                 'feature_image'  => 'uploads/courses/course' . $i . '.jpg',
                 'rating'         => $faker->randomFloat(2, 1, 5),
                 'created_at'     => now(),

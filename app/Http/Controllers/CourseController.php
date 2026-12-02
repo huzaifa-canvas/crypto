@@ -25,7 +25,7 @@ class CourseController extends Controller
             })
             ->when($request->filled('category'), fn ($q) => $q->where('category_id', $request->category))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status === 'active'))
-            ->when($request->filled('type'), fn ($q) => $q->where('payment_status', $request->type))
+            ->when(in_array($request->type, ['free', 'paid'], true), fn ($q) => $q->where('is_free', $request->type === 'free'))
             ->latest()
             ->paginate(12)
             ->withQueryString();
@@ -134,19 +134,26 @@ class CourseController extends Controller
             $r->merge(['slug' => Str::slug($r->name)]);
         }
 
+        // Free course ki price hamesha 0 (form Free par price field khali/disabled bhejta hai)
+        if ($r->boolean('is_free')) {
+            $r->merge(['price' => 0]);
+        }
+
         $data = $r->validate([
             'name' => 'required|string|max:191',
             'slug' => 'required|alpha_dash|max:191|unique:courses,slug' . ($course ? ',' . $course->id : ''),
             'category_id' => 'nullable|exists:course_categories,id',
             'author' => 'nullable|string|max:191',
             // App Store / Play price tiers: $5 steps (bca_5 ... bca_1000). 0 = free.
-            'price' => ['required', 'numeric', 'min:0', function ($attr, $value, $fail) {
-                if (!\App\Services\Payments\PriceTiers::isValidPrice((float) $value)) {
+            'price' => ['required', 'numeric', 'min:0', function ($attr, $value, $fail) use ($r) {
+                if (! $r->boolean('is_free') && (float) $value <= 0) {
+                    $fail('A paid course needs a price. Choose Free for a free course.');
+                } elseif (!\App\Services\Payments\PriceTiers::isValidPrice((float) $value)) {
                     $fail('Price must be 0 (free) or a multiple of $' . \App\Services\Payments\PriceTiers::step() . ' up to $' . \App\Services\Payments\PriceTiers::max() . ' (in-app purchase price steps).');
                 }
             }],
             'description' => 'nullable|string',
-            'payment_status' => 'required|in:unpaid,paid',
+            'is_free' => 'required|boolean', // 1 = Free, 0 = Paid
             'feature_image' => 'nullable|image|max:4096',
             'what_you_learn' => 'nullable|string|max:10000',
             'preview_video' => 'nullable|file|mimes:mp4,mov,webm|max:204800',
@@ -154,6 +161,7 @@ class CourseController extends Controller
 
         // Files alag handle hoti hain; what_you_learn $data mein hi rehta hai
         unset($data['feature_image'], $data['preview_video']);
+        $data['is_free'] = $r->boolean('is_free');
         $data['featured'] = $r->boolean('featured');
         $data['status'] = $r->boolean('status');
 

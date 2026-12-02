@@ -69,29 +69,42 @@
     {{-- Side column --}}
     <div class="space-y-6">
         {{-- Pricing --}}
-        <div class="card">
+        @php
+            // is_free: 1 = Free, 0 = Paid (naya course default Free)
+            $pricingType = (string) old('is_free', $course ? (int) $course->is_free : 1) === '0' ? 'paid' : 'free';
+            $pricingPrice = old('price', $pricingType === 'paid' && (float) ($course?->price ?? 0) > 0 ? $course->price : '');
+        @endphp
+        {{-- Free select karne par price khali ho jati hai (server 0 save karta hai); Paid par price lazmi --}}
+        <div class="card" x-data="{ type: @js($pricingType), price: @js((string) $pricingPrice) }"
+             x-init="$watch('type', v => { if (v !== 'paid') price = '' })">
             <div class="card-header"><h3 class="card-title">Pricing</h3></div>
             <div class="card-body space-y-5">
                 <div class="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1 dark:bg-slate-900/60">
                     <label class="cursor-pointer">
-                        <input type="radio" name="payment_status" value="unpaid" class="peer sr-only" @checked(old('payment_status', $course?->payment_status ?? 'unpaid') !== 'paid')>
+                        <input type="radio" name="is_free" value="1" @change="type = 'free'" class="peer sr-only" @checked($pricingType !== 'paid')>
                         <span class="block rounded-lg py-2 text-center text-sm font-semibold text-slate-500 transition peer-checked:bg-white peer-checked:text-slate-900 peer-checked:shadow-sm dark:peer-checked:bg-slate-700 dark:peer-checked:text-white">Free</span>
                     </label>
                     <label class="cursor-pointer">
-                        <input type="radio" name="payment_status" value="paid" class="peer sr-only" @checked(old('payment_status', $course?->payment_status) === 'paid')>
+                        <input type="radio" name="is_free" value="0" @change="type = 'paid'" class="peer sr-only" @checked($pricingType === 'paid')>
                         <span class="block rounded-lg py-2 text-center text-sm font-semibold text-slate-500 transition peer-checked:bg-white peer-checked:text-slate-900 peer-checked:shadow-sm dark:peer-checked:bg-slate-700 dark:peer-checked:text-white">Paid</span>
                     </label>
                 </div>
 
-                <x-field label="Price (USD)" for="price" name="price" required>
-                    <div class="relative">
-                        <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">$</span>
-                        <input type="number" step="0.01" min="0" name="price" id="price" required
-                               value="{{ old('price', $course?->price ?? 0) }}"
-                               class="form-input pl-8 @error('price') is-invalid @enderror">
-                    </div>
-                </x-field>
-                @error('payment_status')<p class="form-error">{{ $message }}</p>@enderror
+                <div x-show="type === 'paid'" @if ($pricingType !== 'paid') style="display: none" @endif>
+                    <x-field label="Price (USD)" for="price" name="price" required>
+                        <div class="relative">
+                            <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">$</span>
+                            <input type="number" step="5" min="5" name="price" id="price" placeholder="e.g. 150"
+                                   x-model="price" :required="type === 'paid'" :disabled="type !== 'paid'"
+                                   value="{{ $pricingPrice }}"
+                                   class="form-input pl-8 @error('price') is-invalid @enderror">
+                        </div>
+                    </x-field>
+                </div>
+                <p x-show="type !== 'paid'" @if ($pricingType === 'paid') style="display: none" @endif class="text-sm text-slate-500">
+                    This course is free for all students.
+                </p>
+                @error('is_free')<p class="form-error">{{ $message }}</p>@enderror
             </div>
         </div>
 

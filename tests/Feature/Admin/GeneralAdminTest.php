@@ -189,7 +189,7 @@ class GeneralAdminTest extends TestCase
         $this->actingAs($admin)->post('/courses', [
             'name' => 'Trading Strategies',
             'price' => 150,
-            'payment_status' => 'paid',
+            'is_free' => 0,
             'status' => 1,
             'what_you_learn' => "Read market trends\nManage risk",
             'preview_video' => UploadedFile::fake()->create('p.mp4', 100, 'video/mp4'),
@@ -206,12 +206,18 @@ class GeneralAdminTest extends TestCase
 
         // Draft course: no notification; publishing later sends it
         // Price $5 ka multiple (in-app purchase tiers)
-        $this->post('/courses', ['name' => 'Odd Price', 'price' => 149, 'payment_status' => 'paid'])->assertSessionHasErrors('price');
-        $this->post('/courses', ['name' => 'Draft One', 'price' => 0, 'payment_status' => 'unpaid'])->assertRedirect();
+        $this->post('/courses', ['name' => 'Odd Price', 'price' => 149, 'is_free' => 0])->assertSessionHasErrors('price');
+        $this->post('/courses', ['name' => 'No Price', 'price' => 0, 'is_free' => 0])->assertSessionHasErrors('price');
+        // Free course: price field khali aaye ya galti se value aaye, 0 save hoti hai
+        $this->post('/courses', ['name' => 'Free Stray', 'price' => 150, 'is_free' => 1])->assertSessionHasNoErrors();
+        $this->assertEquals(0, (float) Course::where('slug', 'free-stray')->value('price'));
+        $this->assertTrue(Course::where('slug', 'free-stray')->firstOrFail()->is_free);
+        $this->assertFalse(Course::where('slug', 'trading-strategies')->firstOrFail()->is_free);
+        $this->post('/courses', ['name' => 'Draft One', 'is_free' => 1])->assertRedirect();
         $draft = Course::where('slug', 'draft-one')->firstOrFail();
         Notification::assertSentToTimes($student, AppNotification::class, 1);
 
-        $this->put("/courses/{$draft->id}", ['name' => 'Draft One', 'slug' => 'draft-one', 'price' => 0, 'payment_status' => 'unpaid', 'status' => 1])
+        $this->put("/courses/{$draft->id}", ['name' => 'Draft One', 'slug' => 'draft-one', 'price' => 0, 'is_free' => 1, 'status' => 1])
             ->assertRedirect();
         Notification::assertSentToTimes($student, AppNotification::class, 2);
 
@@ -219,7 +225,7 @@ class GeneralAdminTest extends TestCase
         $this->get("/courses/{$course->id}/edit")->assertOk()->assertSee('What you&#039;ll learn', false)->assertSee('Preview video');
         $oldVideo = $course->preview_video;
         $this->put("/courses/{$course->id}", [
-            'name' => 'Trading Strategies', 'slug' => 'trading-strategies', 'price' => 150, 'payment_status' => 'paid', 'status' => 1,
+            'name' => 'Trading Strategies', 'slug' => 'trading-strategies', 'price' => 150, 'is_free' => 0, 'status' => 1,
             'what_you_learn' => 'Updated',
             'preview_video' => UploadedFile::fake()->create('p2.webm', 50, 'video/webm'),
         ])->assertRedirect();

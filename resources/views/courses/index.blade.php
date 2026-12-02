@@ -43,7 +43,7 @@
             </select>
             <select name="type" class="form-select md:w-40" onchange="this.form.submit()">
                 <option value="">Free &amp; paid</option>
-                <option value="unpaid" @selected(request('type') === 'unpaid')>Free</option>
+                <option value="free" @selected(request('type') === 'free')>Free</option>
                 <option value="paid" @selected(request('type') === 'paid')>Paid</option>
             </select>
             <div class="flex gap-2">
@@ -99,7 +99,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if ($course->payment_status === 'paid')
+                                    @if (! $course->is_free)
                                         <span class="font-semibold text-slate-900 dark:text-white">${{ number_format((float) $course->price, 2) }}</span>
                                     @else
                                         <span class="badge badge-blue">Free</span>

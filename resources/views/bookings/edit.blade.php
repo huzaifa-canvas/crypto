@@ -25,7 +25,7 @@
                     <div class="min-w-0">
                         <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Course</p>
                         <p class="truncate font-semibold text-slate-900 dark:text-white">{{ $booking->course->name ?? 'Deleted course' }}</p>
-                        <p class="truncate text-xs text-slate-500">{{ $booking->course && $booking->course->payment_status === 'paid' ? '$' . number_format((float) $booking->course->price, 2) : 'Free' }}</p>
+                        <p class="truncate text-xs text-slate-500">{{ $booking->course && ! $booking->course->is_free ? '$' . number_format((float) $booking->course->price, 2) : 'Free' }}</p>
                     </div>
                 </div>
             </div>

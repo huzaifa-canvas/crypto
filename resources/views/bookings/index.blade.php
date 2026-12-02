@@ -111,7 +111,7 @@
                                 <td>
                                     @if ($booking->course)
                                         <a href="{{ route('courses.show', $booking->course) }}" class="block max-w-[14rem] truncate font-medium text-slate-700 hover:text-brand-600 dark:text-slate-200">{{ $booking->course->name }}</a>
-                                        <span class="text-xs text-slate-500">{{ $booking->course->payment_status === 'paid' ? '$' . number_format((float) $booking->course->price, 2) : 'Free' }}</span>
+                                        <span class="text-xs text-slate-500">{{ ! $booking->course->is_free ? '$' . number_format((float) $booking->course->price, 2) : 'Free' }}</span>
                                     @else
                                         <span class="text-slate-400">Deleted course</span>
                                     @endif

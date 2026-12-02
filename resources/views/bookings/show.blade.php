@@ -55,7 +55,7 @@
                             <dl class="mt-2 divide-y divide-slate-100 dark:divide-slate-700/60">
                                 <div class="dl-row"><dt>Category</dt><dd>{{ $booking->course->category->title ?? '—' }}</dd></div>
                                 <div class="dl-row"><dt>Author</dt><dd>{{ $booking->course->author ?: '—' }}</dd></div>
-                                <div class="dl-row"><dt>Price</dt><dd>{{ $booking->course->payment_status === 'paid' ? '$' . number_format((float) $booking->course->price, 2) : 'Free' }}</dd></div>
+                                <div class="dl-row"><dt>Price</dt><dd>{{ ! $booking->course->is_free ? '$' . number_format((float) $booking->course->price, 2) : 'Free' }}</dd></div>
                             </dl>
                         </div>
                     </div>

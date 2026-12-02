@@ -9,9 +9,11 @@ class Course extends Model
 {
     use HasFactory;
 
+    protected $casts = ['is_free' => 'boolean'];
+
     protected $fillable = [
         'category_id','name','slug','author','price','description',
-        'featured','status','payment_status','feature_image','rating',
+        'featured','status','is_free','feature_image','rating',
         'what_you_learn','preview_video'
     ];
 

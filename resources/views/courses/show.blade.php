@@ -172,7 +172,7 @@
                         @if ($course->category)<span class="badge badge-indigo">{{ $course->category->title }}</span>@endif
                     </div>
                     <dl class="mt-4 divide-y divide-slate-100 dark:divide-slate-700/60">
-                        <div class="dl-row"><dt>Price</dt><dd>{{ $course->payment_status === 'paid' ? '$' . number_format((float) $course->price, 2) : 'Free' }}</dd></div>
+                        <div class="dl-row"><dt>Price</dt><dd>{{ ! $course->is_free ? '$' . number_format((float) $course->price, 2) : 'Free' }}</dd></div>
                         <div class="dl-row"><dt>Author</dt><dd>{{ $course->author ?: '—' }}</dd></div>
                         <div class="dl-row"><dt>Modules</dt><dd>{{ $course->modules->count() }}</dd></div>
                         <div class="dl-row"><dt>Sessions</dt><dd>{{ $sessionCount }}</dd></div>
