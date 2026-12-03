@@ -66,6 +66,24 @@
         </div>
 
         <div class="space-y-6">
+            {{-- Certificate (course complete hone par khud banta hai) --}}
+            @if ($booking->certificate)
+                <div class="card">
+                    <div class="card-header"><h3 class="card-title">Certificate</h3></div>
+                    <div class="card-body space-y-4">
+                        <dl class="divide-y divide-slate-100 dark:divide-slate-700/60">
+                            <div class="dl-row"><dt>Certificate ID</dt><dd class="font-semibold">{{ $booking->certificate->certificate_no }}</dd></div>
+                            <div class="dl-row"><dt>Issued</dt><dd>{{ $booking->certificate->issued_at->format('M d, Y') }}</dd></div>
+                        </dl>
+                        @if ($booking->certificate->file_path)
+                            <a href="{{ \App\Support\Media::url($booking->certificate->file_path) }}" target="_blank" rel="noopener" class="btn btn-secondary w-full justify-center">
+                                <x-icon name="document" class="h-4 w-4" /> View certificate (PDF)
+                            </a>
+                        @endif
+                    </div>
+                </div>
+            @endif
+
             {{-- Student --}}
             <div class="card">
                 <div class="card-header"><h3 class="card-title">Student</h3></div>

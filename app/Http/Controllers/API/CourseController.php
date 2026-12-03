@@ -267,7 +267,7 @@ class CourseController extends Controller
     public function myCourses(Request $request)
     {
         $userId = auth()->id();
-        $query = CourseBooking::with(['course.sessions'])->where('user_id', $userId);
+        $query = CourseBooking::with(['course.sessions', 'certificate.course'])->where('user_id', $userId);
 
         if ($request->filled('course_status')) {
            $query->where('course_status', $request->course_status);
@@ -277,7 +277,8 @@ class CourseController extends Controller
            $query->where('payment_status', $request->payment_status);
         }
 
-        $courses = $query->latest()->paginate(20);
+        $courses = $query->latest()->paginate(20)
+            ->through(fn (CourseBooking $b) => $this->withCertificate($b));
 
         return response()->json([
             'status' => true,
@@ -292,7 +293,7 @@ class CourseController extends Controller
         // Join courses table to select course data
         $booking = CourseBooking::where('id', $id)
             ->where('user_id', $userId)
-            ->with(['payment', 'course.category', 'course.sessions' => function($query) use ($userId) {
+            ->with(['payment', 'certificate.course', 'course.category', 'course.sessions' => function($query) use ($userId) {
                 $query->with(['progress' => function($q) use ($userId) {
                      $q->where('user_id', $userId);
                 }]);
@@ -316,8 +317,20 @@ class CourseController extends Controller
 
         return response()->json([
             'status' => true,
-            'data' => $booking
+            'data' => $this->withCertificate($booking)
         ]);
+    }
+
+    /** Booking JSON mein `certificate` (course complete ho to, warna null) */
+    private function withCertificate(CourseBooking $booking): CourseBooking
+    {
+        // File is server par na ho (DB shared hai, files nahi) to PDF dobara ban jati hai
+        $certificate = $booking->certificate
+            ? app(\App\Services\Certificates\CertificateService::class)->ensurePdf($booking->certificate)->toApiArray()
+            : null;
+        $booking->unsetRelation('certificate');
+
+        return $booking->setAttribute('certificate', $certificate);
     }
 
     //  Mark a session as complete
@@ -544,8 +557,10 @@ class CourseController extends Controller
         $course = $session->course;
 
         if ($booking->course_status === 'completed') {
+            $certificateId = $booking->certificate()->value('id');
             $user->notify(new AppNotification('courses', 'course_completed', 'Course completed!',
-                "Congratulations! You completed {$course->name}.", ['course_id' => $course->id, 'booking_id' => $booking->id], $course->feature_image));
+                "Congratulations! You completed {$course->name}." . ($certificateId ? ' Your certificate is ready.' : ''),
+                ['course_id' => $course->id, 'booking_id' => $booking->id, 'certificate_id' => $certificateId], $course->feature_image));
             return;
         }
 

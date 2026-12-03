@@ -11,6 +11,8 @@
         "laravel/framework": "^10.10",
         "laravel/sanctum": "^3.3",
         "laravel/tinker": "^2.8",
+        "setasign/fpdi": "^2.6",
+        "setasign/tfpdf": "^1.33",
         "stripe/stripe-php": "^19.1"
     },
     "require-dev": {

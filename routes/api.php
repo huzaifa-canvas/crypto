@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\API\AuthController;
+use App\Http\Controllers\API\CertificateController;
 use App\Http\Controllers\API\CourseController;
 use App\Http\Controllers\API\NotificationController;
 use App\Http\Controllers\API\AppController;
@@ -107,6 +108,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/booking/{id}/payment-status', [CourseController::class, 'updatePaymentStatus']);
     Route::get('/my-courses', [CourseController::class, 'myCourses']);
     Route::get('/my-course/{id}', [CourseController::class, 'myCourse']);
+
+    // Course complete hone par certificate (PDF)
+    Route::get('/certificates', [CertificateController::class, 'index']);
+    Route::get('/certificates/{id}', [CertificateController::class, 'show'])->whereNumber('id');
 
     Route::post('/courses/progress/{booking_id}/{session_id}', [CourseController::class, 'markSessionComplete']);
 

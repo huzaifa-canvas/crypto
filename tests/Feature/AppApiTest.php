@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\StorePurchase;
 use App\Services\Payments\RevenueCatClient;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -41,6 +42,7 @@ class AppApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Storage::fake('public'); // course complete → certificate PDF asli disk par na likhe
 
         // Monday 2027-01-04 08:00 UTC
         Carbon::setTestNow(Carbon::parse('2027-01-04 08:00:00', 'UTC'));
