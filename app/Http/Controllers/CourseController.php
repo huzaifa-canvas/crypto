@@ -72,7 +72,7 @@ class CourseController extends Controller
 
     public function show(Course $course)
     {
-        $course->load(['modules.sessions', 'category'])->loadCount('bookings');
+        $course->load(['modules.sessions', 'modules.quiz' => fn ($q) => $q->withCount('questions'), 'category'])->loadCount('bookings');
 
         return view('courses.show', compact('course'));
     }

@@ -6,6 +6,7 @@ use App\Http\Controllers\API\AuthController;
 use App\Http\Controllers\API\CertificateController;
 use App\Http\Controllers\API\CourseController;
 use App\Http\Controllers\API\NotificationController;
+use App\Http\Controllers\API\QuizController;
 use App\Http\Controllers\API\AppController;
 use App\Http\Controllers\API\CheckoutController;
 use App\Http\Controllers\API\ConsultationController;
@@ -114,6 +115,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/certificates/{id}', [CertificateController::class, 'show'])->whereNumber('id');
 
     Route::post('/courses/progress/{booking_id}/{session_id}', [CourseController::class, 'markSessionComplete']);
+
+    // Lesson ke aakhir ka quiz ({id} = curriculum.lessons[].id)
+    Route::get('/lessons/{id}/quiz', [QuizController::class, 'show'])->whereNumber('id');
+    Route::post('/lessons/{id}/quiz/submit', [QuizController::class, 'submit'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::get('/lessons/{id}/quiz/attempts', [QuizController::class, 'attempts'])->whereNumber('id');
 
     // ---------------- Notifications + FCM device token ----------------
     Route::get('/notifications', [NotificationController::class, 'index']);

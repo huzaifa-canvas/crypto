@@ -14,10 +14,10 @@ use App\Models\CourseSession;
 use App\Models\Payments;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use App\Notifications\AppNotification;
 use App\Services\Payments\PriceTiers;
 use App\Services\Payments\PurchaseService;
 use App\Services\Payments\RevenueCatClient;
+use App\Services\Learning\LessonProgressService;
 
 
 
@@ -315,6 +315,12 @@ class CourseController extends Controller
             });
         }
 
+        // Lessons → contents + quiz (Course Detail jaisa), progress ke saath
+        if ($booking->course) {
+            $booking->setAttribute('curriculum', $this->curriculum($booking->course, $booking->payment_status === 'paid' ? $userId : null));
+            $booking->course->unsetRelation('modules');
+        }
+
         return response()->json([
             'status' => true,
             'data' => $this->withCertificate($booking)
@@ -334,7 +340,7 @@ class CourseController extends Controller
     }
 
     //  Mark a session as complete
-    public function markSessionComplete(Request $request, $booking_id, $session_id)
+    public function markSessionComplete(Request $request, LessonProgressService $progressService, $booking_id, $session_id)
     {
 
         $userId = auth()->id();
@@ -350,38 +356,31 @@ class CourseController extends Controller
         if ($exists) {
             return response()->json([
                 'status' => false,
-                'message' => 'This session is already marked as complete.'
+                'message' => 'This content is already marked as complete.'
             ], 409);
         }
 
         CourseProgress::create([
-            'course_id' => $session->course->id,
+            'course_id' => $session->course_id,
             'session_id' => $session_id,
             'user_id' => $userId
         ]);
 
-        $totalSessions = $session->course->sessions->count();
-        $completedSessions = CourseProgress::where('course_id', $session->course->id)->where('user_id', $userId)->count();
-        $progress = round(($completedSessions / $totalSessions) * 100);
-
-        // $booking = CourseBooking::where('course_id', $session->course->id)->where('user_id', $userId)->where('payment_status', 'paid');
-
-        $booking->progress = $progress;
-
-        if ($completedSessions == $totalSessions) {
-           $booking->course_status = 'completed';
-        } else{
-            $booking->course_status = 'in_progress';
-        }
-        $booking->save();
-
-        $this->notifyProgress($session, $booking, $userId);
+        // Lesson complete = content + quiz pass; course complete = saare lessons (certificate bhi wahin se)
+        $summary = $progressService->sync($booking, $session->module);
+        $lesson = $session->module_id ? ($summary['lessons'][$session->module_id] ?? null) : null;
 
         return response()->json([
             'status' => true,
-            'message' => 'Session marked as complete successfully.',
-            'progress' => (int) $progress,
+            'message' => 'Content marked as complete successfully.',
+            'progress' => (int) $booking->progress,
             'course_status' => $booking->course_status,
+            'lesson' => $lesson ? [
+                'id' => $session->module_id,
+                'contents_completed' => $lesson['contents_completed'],
+                'quiz_required' => $lesson['contents_completed'] && $lesson['quiz'] && !$lesson['quiz_passed'],
+                'completed' => $lesson['completed'],
+            ] : null,
         ]);
     }
 
@@ -490,51 +489,60 @@ class CourseController extends Controller
     }
 
     /**
-     * Course Detail -> "Curriculum" tab. Modules -> lessons. Video URL aur `completed` sirf enrolled user ko.
+     * Course Detail -> "Curriculum" tab. Lessons -> contents (video / PDF / text / image) + aakhir mein quiz.
+     * File URL aur `completed` sirf enrolled user ko.
      */
     private function curriculum(Course $course, ?int $enrolledUserId): array
     {
-        $completed = $enrolledUserId
-            ? CourseProgress::where('course_id', $course->id)->where('user_id', $enrolledUserId)->pluck('session_id')->all()
-            : [];
+        $summary = app(LessonProgressService::class)->summary($course, $enrolledUserId);
 
-        $lesson = function (CourseSession $s, int $number) use ($enrolledUserId, $completed) {
-            return [
-                'id' => $s->id,
-                'number' => $number,
-                'title' => $s->title,
-                'description' => $s->description,
-                'duration_seconds' => $s->duration_seconds,
-                'duration_label' => $this->durationLabel($s->duration_seconds),
-                'mime_type' => $s->mime_type,
-                'file_url' => $enrolledUserId && $s->file_path ? Media::url($s->file_path) : null,
-                'completed' => in_array($s->id, $completed),
-            ];
-        };
-
-        $modules = [];
-        $n = 0;
+        $lessons = [];
         foreach ($course->modules as $i => $module) {
-            $lessons = [];
-            foreach ($module->sessions as $s) {
-                $lessons[] = $lesson($s, ++$n);
+            $state = $summary['lessons'][$module->id];
+
+            $contents = [];
+            foreach ($module->sessions as $j => $s) {
+                $contents[] = [
+                    'id' => $s->id,
+                    'number' => $j + 1,
+                    'title' => $s->title,
+                    'description' => $s->description,
+                    'duration_seconds' => $s->duration_seconds,
+                    'duration_label' => $this->durationLabel($s->duration_seconds),
+                    'mime_type' => $s->mime_type,
+                    'file_url' => $enrolledUserId && $s->file_path ? Media::url($s->file_path) : null,
+                    'completed' => in_array($s->id, $state['done_session_ids'], true),
+                ];
             }
-            $modules[] = [
+
+            $quiz = $state['quiz'];
+            $lessons[] = [
                 'id' => $module->id,
                 'number' => $i + 1,
                 'title' => $module->title,
-                'lessons_count' => count($lessons),
-                'duration_seconds' => array_sum(array_column($lessons, 'duration_seconds')),
-                'lessons' => $lessons,
+                'contents_count' => count($contents),
+                'duration_seconds' => array_sum(array_column($contents, 'duration_seconds')),
+                'contents_completed' => $state['contents_completed'],
+                'completed' => $state['completed'],
+                'contents' => $contents,
+                'quiz' => $quiz ? [
+                    'id' => $quiz->id,
+                    'questions_count' => $quiz->questions_count,
+                    'pass_percentage' => $quiz->pass_percentage,
+                    'passed' => $state['quiz_passed'],
+                    'best_score' => $state['best_score'],
+                    'attempts_count' => $state['attempts_count'],
+                ] : null,
             ];
         }
 
-        // Sirf modules ke andar wale lessons (admin panel jaisa). Bina module ke session ab nahi bante.
         return [
-            'modules_count' => count($modules),
-            'lessons_count' => $n,
-            'duration_seconds' => array_sum(array_column($modules, 'duration_seconds')),
-            'modules' => $modules,
+            'lessons_count' => count($lessons),
+            'contents_count' => array_sum(array_column($lessons, 'contents_count')),
+            'quizzes_count' => count(array_filter(array_column($lessons, 'quiz'))),
+            'duration_seconds' => array_sum(array_column($lessons, 'duration_seconds')),
+            'progress' => $enrolledUserId ? $summary['progress'] : null,
+            'lessons' => $lessons,
         ];
     }
 
@@ -548,36 +556,5 @@ class CourseController extends Controller
         $m = intdiv($seconds % 3600, 60);
 
         return $h ? "{$h}h {$m}m" : ($m ? "{$m}m" : "{$seconds}s");
-    }
-
-    /** Module / course complete hone par "Course Progress" notification */
-    private function notifyProgress(CourseSession $session, CourseBooking $booking, int $userId): void
-    {
-        $user = auth()->user();
-        $course = $session->course;
-
-        if ($booking->course_status === 'completed') {
-            $certificateId = $booking->certificate()->value('id');
-            $user->notify(new AppNotification('courses', 'course_completed', 'Course completed!',
-                "Congratulations! You completed {$course->name}." . ($certificateId ? ' Your certificate is ready.' : ''),
-                ['course_id' => $course->id, 'booking_id' => $booking->id, 'certificate_id' => $certificateId], $course->feature_image));
-            return;
-        }
-
-        if (!$session->module_id) {
-            return;
-        }
-
-        $moduleSessionIds = CourseSession::where('module_id', $session->module_id)->pluck('id');
-        $done = CourseProgress::where('user_id', $userId)->whereIn('session_id', $moduleSessionIds)->count();
-
-        if ($moduleSessionIds->isNotEmpty() && $done === $moduleSessionIds->count()) {
-            $module = $session->module;
-            $position = $course->modules()->pluck('id')->search($module->id);
-
-            $user->notify(new AppNotification('courses', 'module_completed', 'Course progress',
-                'You completed Module ' . ($position === false ? '' : $position + 1) . ": {$module->title}!",
-                ['course_id' => $course->id, 'booking_id' => $booking->id, 'module_id' => $module->id], $course->feature_image));
-        }
     }
 }

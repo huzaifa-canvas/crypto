@@ -16,6 +16,12 @@ class CourseModule extends Model
         return $this->belongsTo(Course::class);
     }
 
+    /** Lesson ke aakhir ka quiz */
+    public function quiz()
+    {
+        return $this->hasOne(LessonQuiz::class, 'module_id');
+    }
+
     public function sessions()
     {
         return $this->hasMany(CourseSession::class, 'module_id')->orderBy('id');

@@ -37,7 +37,7 @@ class CourseSessionController extends Controller
             'duration_seconds' => $this->durationSeconds($request),
         ]);
 
-        return back()->with('success', 'Session added successfully.');
+        return back()->with('success', 'Content added successfully.');
     }
 
     public function update(Request $request, CourseSession $session)
@@ -63,13 +63,13 @@ class CourseSessionController extends Controller
 
         $session->update($data);
 
-        return back()->with('success', 'Session updated successfully.');
+        return back()->with('success', 'Content updated successfully.');
     }
 
     public function destroy(CourseSession $session)
     {
         $session->delete();
-        return back()->with('success', 'Session deleted successfully.');
+        return back()->with('success', 'Content deleted successfully.');
     }
 
     /** "12.5" minutes → 750 seconds. Khali = null. */

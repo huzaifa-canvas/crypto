@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\QuizAttempt;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,7 +30,12 @@ class UserController extends Controller
     {
         $user->load(['bookings' => fn ($q) => $q->latest(), 'bookings.course']);
 
-        return view('users.show', compact('user'));
+        // Quiz results: aakhri 10 attempts + ginti
+        $quizAttempts = QuizAttempt::with(['course:id,name', 'module:id,title'])->where('user_id', $user->id)->latest('id')->limit(10)->get();
+        $quizAttemptsCount = QuizAttempt::where('user_id', $user->id)->count();
+        $quizzesPassed = QuizAttempt::where('user_id', $user->id)->where('passed', true)->distinct()->count('quiz_id');
+
+        return view('users.show', compact('user', 'quizAttempts', 'quizAttemptsCount', 'quizzesPassed'));
     }
 
     public function edit(User $user)

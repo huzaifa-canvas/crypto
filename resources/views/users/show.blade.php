@@ -91,5 +91,51 @@
                 </x-empty-state>
             @endif
         </div>
+
+        {{-- Quiz results --}}
+        <div class="card overflow-hidden lg:col-span-3">
+            <div class="card-header">
+                <div>
+                    <h3 class="card-title">Quiz results</h3>
+                    <p class="card-subtitle">{{ $quizAttemptsCount }} {{ Str::plural('attempt', $quizAttemptsCount) }} · {{ $quizzesPassed }} lesson {{ Str::plural('quiz', $quizzesPassed) }} passed</p>
+                </div>
+                @if ($quizAttemptsCount)
+                    <a href="{{ route('admin.quiz-results.index', ['user' => $user->id]) }}" class="btn btn-secondary btn-sm">View all</a>
+                @endif
+            </div>
+            @if ($quizAttempts->isNotEmpty())
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Course / lesson</th>
+                                <th>Score</th>
+                                <th>Correct</th>
+                                <th>Result</th>
+                                <th>Date</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($quizAttempts as $attempt)
+                                <tr>
+                                    <td>
+                                        <p class="max-w-[18rem] truncate font-medium text-slate-900 dark:text-white">{{ $attempt->course->name ?? 'Deleted course' }}</p>
+                                        <p class="max-w-[18rem] truncate text-xs text-slate-500">{{ $attempt->module->title ?? 'Deleted lesson' }}</p>
+                                    </td>
+                                    <td class="font-semibold">{{ $attempt->score }}% <span class="text-xs font-normal text-slate-500">/ pass {{ $attempt->pass_percentage }}%</span></td>
+                                    <td>{{ $attempt->correct_count }} / {{ $attempt->total_questions }}</td>
+                                    <td><span class="badge {{ $attempt->passed ? 'badge-green' : 'badge-red' }}">{{ $attempt->passed ? 'Passed' : 'Failed' }}</span></td>
+                                    <td class="whitespace-nowrap">{{ $attempt->created_at->format('M d, Y H:i') }}</td>
+                                    <td class="text-right"><a href="{{ route('admin.quiz-results.show', $attempt) }}" class="icon-btn" title="View answers"><x-icon name="eye" class="h-[18px] w-[18px]" /></a></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <x-empty-state icon="chart" title="No quiz attempts yet" description="Lesson quiz attempts from the app will appear here." />
+            @endif
+        </div>
     </div>
 </x-app-layout>

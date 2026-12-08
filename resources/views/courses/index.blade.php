@@ -62,7 +62,7 @@
                             <th>Course</th>
                             <th>Category</th>
                             <th>Price</th>
-                            <th class="text-center">Modules</th>
+                            <th class="text-center">Lessons</th>
                             <th class="text-center">Bookings</th>
                             <th>Status</th>
                             <th class="text-right">Actions</th>
@@ -114,9 +114,9 @@
                                 </td>
                                 <td>
                                     <div class="flex items-center justify-end gap-1">
-                                        <a href="{{ route('courses.show', $course) }}" class="icon-btn" title="Modules &amp; sessions"><x-icon name="stack" class="h-[18px] w-[18px]" /></a>
+                                        <a href="{{ route('courses.show', $course) }}" class="icon-btn" title="Lessons, content &amp; quizzes"><x-icon name="stack" class="h-[18px] w-[18px]" /></a>
                                         <a href="{{ route('courses.edit', $course) }}" class="icon-btn" title="Edit"><x-icon name="pencil" class="h-[18px] w-[18px]" /></a>
-                                        <x-delete-button :action="route('courses.destroy', $course)" confirm="Delete this course? All modules, sessions and bookings for it will also be removed." />
+                                        <x-delete-button :action="route('courses.destroy', $course)" confirm="Delete this course? All lessons, content, quizzes and bookings for it will also be removed." />
                                     </div>
                                 </td>
                             </tr>

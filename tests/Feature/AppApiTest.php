@@ -308,8 +308,8 @@ class AppApiTest extends TestCase
         // Not enrolled: video URL chhupa hua
         $detail = $this->getJson("/api/course/{$course->id}")->assertOk()->json('course');
         $this->assertFalse($detail['is_enrolled']);
-        $this->assertSame('1h 3m', $detail['curriculum']['modules'][0]['lessons'][0]['duration_label']);
-        $this->assertNull($detail['curriculum']['modules'][0]['lessons'][0]['file_url']);
+        $this->assertSame('1h 3m', $detail['curriculum']['lessons'][0]['contents'][0]['duration_label']);
+        $this->assertNull($detail['curriculum']['lessons'][0]['contents'][0]['file_url']);
         $this->getJson('/api/recently-viewed')->assertOk()->assertJsonPath('courses.0.id', $course->id);
 
         $this->postJson("/api/course/{$other2->id}/save")->assertOk()->assertJson(['is_saved' => true]);
@@ -320,7 +320,7 @@ class AppApiTest extends TestCase
 
         $detail = $this->getJson("/api/course/{$course->id}")->json('course');
         $this->assertTrue($detail['is_enrolled']);
-        $this->assertNotNull($detail['curriculum']['modules'][0]['lessons'][0]['file_url']);
+        $this->assertNotNull($detail['curriculum']['lessons'][0]['contents'][0]['file_url']);
 
         // Security: khud ko "paid" mark nahi kar sakta
         $this->postJson("/api/booking/{$pending->id}/payment-status", ['payment_status' => 'paid'])->assertForbidden();
@@ -334,8 +334,8 @@ class AppApiTest extends TestCase
         $this->postJson("/api/courses/progress/{$booking->id}/{$s1->id}")->assertOk()->assertJson(['progress' => 50]);
         $home = $this->getJson('/api/home')->assertOk()->json('data');
         $this->assertSame(1, $home['courses_in_progress']);
-        $this->assertSame($s2->id, $home['continue_learning']['next_lesson']['id']);
-        $this->assertSame(1, $home['continue_learning']['current_module']);
+        $this->assertSame($s2->id, $home['continue_learning']['next']['id']);
+        $this->assertSame(1, $home['continue_learning']['current_lesson']);
         $this->assertSame($other2->id, $home['recommended'][0]['id']);
 
         $this->postJson("/api/courses/progress/{$booking->id}/{$s2->id}")->assertOk()->assertJson(['course_status' => 'completed']);

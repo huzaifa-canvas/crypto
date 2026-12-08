@@ -11,6 +11,7 @@ use App\Models\CourseProgress;
 use App\Models\CourseSession;
 use App\Models\Page;
 use App\Models\WalletTransaction;
+use App\Services\Learning\LessonProgressService;
 use App\Services\ReferralService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -236,7 +237,7 @@ class AppController extends Controller
         $booking = CourseBooking::where('user_id', $userId)
             ->where('payment_status', 'paid')
             ->where('course_status', '!=', 'completed')
-            ->with('course.modules')
+            ->with('course')
             ->orderByDesc('updated_at')
             ->first();
 
@@ -245,12 +246,23 @@ class AppController extends Controller
         }
 
         $course = $booking->course;
-        $doneIds = CourseProgress::where('user_id', $userId)->where('course_id', $course->id)->pluck('session_id');
-        $next = CourseSession::where('course_id', $course->id)->whereNotIn('id', $doneIds)
-            ->orderByRaw('module_id IS NULL')->orderBy('module_id')->orderBy('id')->first();
+        $summary = app(LessonProgressService::class)->summary($course, $userId);
 
-        $moduleIds = $course->modules->pluck('id')->values();
-        $currentModule = $next?->module_id ? $moduleIds->search($next->module_id) : false;
+        // Pehla adhoora lesson: us ka agla content, content ho chuka ho to quiz
+        $currentLesson = null;
+        $next = null;
+        foreach (array_values($summary['lessons']) as $i => $lesson) {
+            if ($lesson['completed']) {
+                continue;
+            }
+            $currentLesson = $i + 1;
+            $module = $lesson['module'];
+            $content = $module->sessions->first(fn ($s) => !in_array($s->id, $lesson['done_session_ids'], true));
+            $next = $content
+                ? ['type' => 'content', 'id' => $content->id, 'title' => $content->title, 'lesson_id' => $module->id]
+                : ['type' => 'quiz', 'id' => $lesson['quiz']->id, 'title' => "{$module->title} quiz", 'lesson_id' => $module->id];
+            break;
+        }
 
         return [
             'booking_id'        => $booking->id,
@@ -258,9 +270,9 @@ class AppController extends Controller
             'name'              => $course->name,
             'feature_image_url' => $course->feature_image ? Media::url($course->feature_image) : null,
             'progress'          => (int) $booking->progress,
-            'modules_count'     => $moduleIds->count(),
-            'current_module'    => $currentModule === false ? null : $currentModule + 1, // "Module 3 of 8"
-            'next_lesson'       => $next ? ['id' => $next->id, 'title' => $next->title] : null,
+            'lessons_count'     => count($summary['lessons']),
+            'current_lesson'    => $currentLesson, // "Lesson 3 of 8"
+            'next'              => $next,
         ];
     }
 }

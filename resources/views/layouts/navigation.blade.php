@@ -5,7 +5,8 @@
     $sections = [
         'Learning' => [
             ['categories.index', 'Categories', 'tag', 'categories.*'],
-            ['courses.index', 'Courses', 'academic-cap', 'courses.*'],
+            ['courses.index', 'Courses', 'academic-cap', ['courses.*', 'admin.quizzes.*']],
+            ['admin.quiz-results.index', 'Quiz Results', 'chart', 'admin.quiz-results.*'],
         ],
         'Sales' => [
             ['bookings.index', 'Course Bookings', 'calendar', 'bookings.*'],

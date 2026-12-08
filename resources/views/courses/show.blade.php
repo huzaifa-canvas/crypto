@@ -1,10 +1,10 @@
-<x-app-layout :title="$course->name" subtitle="Course builder — organise modules and sessions.">
+<x-app-layout :title="$course->name" subtitle="Course builder — organise lessons, their content and quizzes.">
     <x-slot name="breadcrumb">
         <a href="{{ route('courses.index') }}" class="hover:text-slate-900 dark:hover:text-white">Courses</a> / Builder
     </x-slot>
     <x-slot name="actions">
         <a href="{{ route('courses.edit', $course) }}" class="btn btn-secondary"><x-icon name="pencil" class="h-4 w-4" /> Edit details</a>
-        <a href="#add-module" class="btn btn-primary"><x-icon name="plus" class="h-4 w-4" /> Add module</a>
+        <a href="#add-module" class="btn btn-primary"><x-icon name="plus" class="h-4 w-4" /> Add lesson</a>
     </x-slot>
 
     @php $sessionCount = $course->modules->sum(fn ($m) => $m->sessions->count()); @endphp
@@ -23,7 +23,7 @@
 
                         <div class="min-w-0 flex-1" x-show="!editing">
                             <h3 class="truncate font-semibold text-slate-900 dark:text-white">{{ $module->title }}</h3>
-                            <p class="text-xs text-slate-500">{{ $module->sessions->count() }} {{ Str::plural('session', $module->sessions->count()) }} · Order {{ $module->sort_order }}</p>
+                            <p class="text-xs text-slate-500">{{ $module->sessions->count() }} {{ Str::plural('content item', $module->sessions->count()) }} · {{ $module->quiz?->questions_count ? $module->quiz->questions_count . ' quiz ' . Str::plural('question', $module->quiz->questions_count) : 'No quiz' }} · Order {{ $module->sort_order }}</p>
                         </div>
 
                         <form x-show="editing" x-cloak action="{{ route('modules.update', $module) }}" method="POST" class="flex flex-1 flex-wrap items-center gap-2">
@@ -35,8 +35,8 @@
                         </form>
 
                         <div class="flex items-center gap-1" x-show="!editing">
-                            <button type="button" @click="editing = true; open = true" class="icon-btn" title="Rename module"><x-icon name="pencil" class="h-[18px] w-[18px]" /></button>
-                            <x-delete-button :action="route('modules.destroy', $module)" confirm="Delete this module and all of its sessions?" label="Delete module" />
+                            <button type="button" @click="editing = true; open = true" class="icon-btn" title="Rename lesson"><x-icon name="pencil" class="h-[18px] w-[18px]" /></button>
+                            <x-delete-button :action="route('modules.destroy', $module)" confirm="Delete this lesson with all of its content, quiz and quiz results?" label="Delete lesson" />
                         </div>
                     </div>
 
@@ -66,8 +66,8 @@
                                             @if ($session->file_path)
                                                 <a href="{{ asset('storage/' . $session->file_path) }}" target="_blank" class="icon-btn" title="Open file"><x-icon name="eye" class="h-[18px] w-[18px]" /></a>
                                             @endif
-                                            <button type="button" @click="edit = true" class="icon-btn" title="Edit session"><x-icon name="pencil" class="h-[18px] w-[18px]" /></button>
-                                            <x-delete-button :action="route('sessions.destroy', $session)" confirm="Delete this session?" label="Delete session" />
+                                            <button type="button" @click="edit = true" class="icon-btn" title="Edit content"><x-icon name="pencil" class="h-[18px] w-[18px]" /></button>
+                                            <x-delete-button :action="route('sessions.destroy', $session)" confirm="Delete this content?" label="Delete content" />
                                         </div>
 
                                         {{-- Inline edit --}}
@@ -75,7 +75,7 @@
                                             @csrf @method('PUT')
                                             <input type="hidden" name="module_id" value="{{ $module->id }}">
                                             <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                                                <input type="text" name="title" value="{{ $session->title }}" required class="form-input" placeholder="Session title">
+                                                <input type="text" name="title" value="{{ $session->title }}" required class="form-input" placeholder="Content title">
                                                 <input type="number" name="duration_minutes" step="0.01" min="0" max="1440"
                                                        value="{{ $session->duration_seconds ? round($session->duration_seconds / 60, 2) : '' }}"
                                                        class="form-input" placeholder="Duration (minutes)" title="Duration in minutes">
@@ -84,27 +84,48 @@
                                             <textarea name="description" rows="2" class="form-textarea" placeholder="Description (optional)">{{ $session->description }}</textarea>
                                             <div class="flex justify-end gap-2">
                                                 <button type="button" @click="edit = false" class="btn btn-ghost btn-sm">Cancel</button>
-                                                <button class="btn btn-primary btn-sm">Save session</button>
+                                                <button class="btn btn-primary btn-sm">Save content</button>
                                             </div>
                                         </form>
                                     </li>
                                 @endforeach
                             </ul>
                         @else
-                            <p class="px-5 py-6 text-center text-sm text-slate-500">No sessions in this module yet.</p>
+                            <p class="px-5 py-6 text-center text-sm text-slate-500">No content in this lesson yet.</p>
                         @endif
+
+                        {{-- Lesson quiz (lesson ke aakhir mein) --}}
+                        @php $quizCount = (int) $module->quiz?->questions_count; @endphp
+                        <div class="flex items-center gap-3 border-t border-slate-100 px-5 py-3.5 dark:border-slate-700/60">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
+                                <x-icon name="check-circle" class="h-5 w-5" />
+                            </span>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-medium text-slate-900 dark:text-white">Lesson quiz</p>
+                                <p class="text-xs text-slate-500">
+                                    @if ($quizCount)
+                                        {{ $quizCount }} {{ Str::plural('question', $quizCount) }} · Pass mark {{ $module->quiz->pass_percentage }}%
+                                    @else
+                                        No questions yet. Learners complete this lesson with its content only.
+                                    @endif
+                                </p>
+                            </div>
+                            <a href="{{ route('admin.quizzes.edit', $module) }}" class="btn btn-secondary btn-sm">
+                                <x-icon :name="$quizCount ? 'pencil' : 'plus'" class="h-4 w-4" /> {{ $quizCount ? 'Manage quiz' : 'Add quiz' }}
+                            </a>
+                        </div>
 
                         {{-- Add session --}}
                         <div class="border-t border-dashed border-slate-200 bg-slate-50/50 px-5 py-4 dark:border-slate-700 dark:bg-slate-900/20" x-data="{ adding: false }">
                             <button type="button" x-show="!adding" @click="adding = true" class="flex items-center gap-2 text-sm font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400">
-                                <x-icon name="plus" class="h-4 w-4" /> Add session
+                                <x-icon name="plus" class="h-4 w-4" /> Add content
                             </button>
                             <form x-show="adding" x-cloak action="{{ route('courses.sessions.store', $course) }}" method="POST" enctype="multipart/form-data" class="space-y-3">
                                 @csrf
                                 <input type="hidden" name="module_id" value="{{ $module->id }}">
                                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                                     <div>
-                                        <label class="form-label">Session title <span class="req">*</span></label>
+                                        <label class="form-label">Content title <span class="req">*</span></label>
                                         <input type="text" name="title" required class="form-input" placeholder="e.g. Introduction to wallets">
                                     </div>
                                     <div>
@@ -122,7 +143,7 @@
                                 </div>
                                 <div class="flex justify-end gap-2">
                                     <button type="button" @click="adding = false" class="btn btn-ghost btn-sm">Cancel</button>
-                                    <button class="btn btn-primary btn-sm"><x-icon name="plus" class="h-4 w-4" /> Add session</button>
+                                    <button class="btn btn-primary btn-sm"><x-icon name="plus" class="h-4 w-4" /> Add content</button>
                                 </div>
                             </form>
                         </div>
@@ -130,7 +151,7 @@
                 </div>
             @empty
                 <div class="card">
-                    <x-empty-state icon="stack" title="No modules yet" description="Modules group your sessions into sections. Add the first one using the form." />
+                    <x-empty-state icon="stack" title="No lessons yet" description="Each lesson holds content (video, PDF, text, image) and a quiz at the end. Add the first one using the form." />
                 </div>
             @endforelse
 
@@ -138,19 +159,19 @@
             <div id="add-module" class="card scroll-mt-24">
                 <div class="card-header">
                     <div>
-                        <h3 class="card-title">Add a new module</h3>
-                        <p class="card-subtitle">Modules are shown in ascending order.</p>
+                        <h3 class="card-title">Add a new lesson</h3>
+                        <p class="card-subtitle">Lessons are shown in ascending order.</p>
                     </div>
                 </div>
                 <form action="{{ route('courses.modules.store', $course) }}" method="POST" class="card-body flex flex-col gap-3 sm:flex-row sm:items-end">
                     @csrf
-                    <x-field label="Module title" for="module_title" name="title" required class="flex-1">
+                    <x-field label="Lesson title" for="module_title" name="title" required class="flex-1">
                         <input type="text" id="module_title" name="title" required placeholder="e.g. Getting started" class="form-input @error('title') is-invalid @enderror">
                     </x-field>
                     <x-field label="Order" for="sort_order" name="sort_order" class="sm:w-28">
                         <input type="number" id="sort_order" name="sort_order" value="{{ $course->modules->count() + 1 }}" class="form-input">
                     </x-field>
-                    <button type="submit" class="btn btn-primary h-11"><x-icon name="plus" class="h-4 w-4" /> Add module</button>
+                    <button type="submit" class="btn btn-primary h-11"><x-icon name="plus" class="h-4 w-4" /> Add lesson</button>
                 </form>
             </div>
         </div>
@@ -174,8 +195,9 @@
                     <dl class="mt-4 divide-y divide-slate-100 dark:divide-slate-700/60">
                         <div class="dl-row"><dt>Price</dt><dd>{{ ! $course->is_free ? '$' . number_format((float) $course->price, 2) : 'Free' }}</dd></div>
                         <div class="dl-row"><dt>Author</dt><dd>{{ $course->author ?: '—' }}</dd></div>
-                        <div class="dl-row"><dt>Modules</dt><dd>{{ $course->modules->count() }}</dd></div>
-                        <div class="dl-row"><dt>Sessions</dt><dd>{{ $sessionCount }}</dd></div>
+                        <div class="dl-row"><dt>Lessons</dt><dd>{{ $course->modules->count() }}</dd></div>
+                        <div class="dl-row"><dt>Content items</dt><dd>{{ $sessionCount }}</dd></div>
+                        <div class="dl-row"><dt>Quiz results</dt><dd><a href="{{ route('admin.quiz-results.index', ['course' => $course->id]) }}" class="link">View</a></dd></div>
                         <div class="dl-row"><dt>Bookings</dt><dd><a href="{{ route('bookings.index', ['course' => $course->id]) }}" class="link">{{ $course->bookings_count }}</a></dd></div>
                         <div class="dl-row"><dt>Created</dt><dd>{{ $course->created_at?->format('M d, Y') }}</dd></div>
                     </dl>

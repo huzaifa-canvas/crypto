@@ -20,7 +20,7 @@ class CourseModuleController extends Controller
             'sort_order' => $request->sort_order ?? 0
         ]);
 
-        return back()->with('success', 'Module created successfully.');
+        return back()->with('success', 'Lesson created successfully.');
     }
 
     public function update(Request $request, CourseModule $module)
@@ -32,12 +32,12 @@ class CourseModuleController extends Controller
 
         $module->update($request->all());
 
-        return back()->with('success', 'Module updated successfully.');
+        return back()->with('success', 'Lesson updated successfully.');
     }
 
     public function destroy(CourseModule $module)
     {
         $module->delete();
-        return back()->with('success', 'Module deleted successfully.');
+        return back()->with('success', 'Lesson deleted successfully.');
     }
 }

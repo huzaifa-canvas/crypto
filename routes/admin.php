@@ -10,3 +10,6 @@ require __DIR__ . '/admin/consultations.php';
 
 // Referrals, forum moderation, settings, pages
 require __DIR__ . '/admin/general.php';
+
+// Lesson quizzes + quiz results
+require __DIR__ . '/admin/quizzes.php';
