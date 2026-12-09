@@ -259,7 +259,8 @@ class LessonQuizTest extends TestCase
         ])->assertRedirect("/admin/lessons/{$c['l2']->id}/quiz");
         $this->assertSame(['USDT' => true, 'BTC' => false], $question->fresh()->options->pluck('is_correct', 'text')->all());
         $this->assertSame('USDT is the most used.', $question->fresh()->explanation);
-        $this->get("/admin/lessons/{$c['l2']->id}/quiz")->assertOk()->assertSee('Best stablecoin?')->assertSee('Charts lie?')->assertSee('USDT is the most used.');
+        $this->get("/admin/lessons/{$c['l2']->id}/quiz")->assertOk()->assertSee('Best stablecoin?')->assertSee('Charts lie?')->assertSee('USDT is the most used.')
+            ->assertDontSee('<x-', false); // har Blade component sahi render ho (kachcha tag layout tod deta hai)
 
         // Learner ka attempt → results (by attempt, by learner, user page, detail)
         $learner = User::factory()->create(['first_name' => 'Sara', 'last_name' => 'Khan']);
