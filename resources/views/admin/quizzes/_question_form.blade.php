@@ -91,6 +91,10 @@
         </button>
     </div>
 
+    <x-field label="Explanation (optional)" for="explanation" name="explanation" hint="Shown to the learner right after they pick an answer, so they learn why it is right or wrong.">
+        <textarea id="explanation" name="explanation" rows="3" maxlength="2000" class="form-textarea @error('explanation') is-invalid @enderror" placeholder="e.g. Bitcoin's code caps the supply at 21 million coins.">{{ old('explanation', $question?->explanation) }}</textarea>
+    </x-field>
+
     <div class="flex justify-end gap-2">
         @isset($cancelUrl)<a href="{{ $cancelUrl }}" class="btn btn-ghost">Cancel</a>@endisset
         <button class="btn btn-primary"><x-icon name="check-circle" class="h-4 w-4" /> {{ $submitLabel }}</button>

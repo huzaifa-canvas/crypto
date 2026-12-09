@@ -52,7 +52,7 @@ class LessonQuizTest extends TestCase
         $c3 = CourseSession::create(['course_id' => $course->id, 'module_id' => $l2->id, 'title' => 'Charts', 'file_path' => '', 'mime_type' => '']);
 
         $quiz = LessonQuiz::create(['course_id' => $course->id, 'module_id' => $l1->id, 'pass_percentage' => 67]);
-        $single = $quiz->questions()->create(['type' => QuizQuestion::SINGLE, 'question' => 'BTC max supply?', 'sort_order' => 1]);
+        $single = $quiz->questions()->create(['type' => QuizQuestion::SINGLE, 'question' => 'BTC max supply?', 'explanation' => 'The code caps it at 21M.', 'sort_order' => 1]);
         $single->options()->createMany([['text' => '21M', 'is_correct' => true, 'sort_order' => 1], ['text' => '100M', 'is_correct' => false, 'sort_order' => 2], ['text' => 'Unlimited', 'is_correct' => false, 'sort_order' => 3]]);
         $multi = $quiz->questions()->create(['type' => QuizQuestion::MULTIPLE, 'question' => 'Which are blockchains?', 'sort_order' => 2]);
         $multi->options()->createMany([['text' => 'Ethereum', 'is_correct' => true, 'sort_order' => 1], ['text' => 'Solana', 'is_correct' => true, 'sort_order' => 2], ['text' => 'Excel', 'is_correct' => false, 'sort_order' => 3]]);
@@ -119,6 +119,8 @@ class LessonQuizTest extends TestCase
         $this->assertSame([1, 2, 3], array_column($quiz['questions'], 'number')); // number = dikhane ka order
         $this->assertSame(2, $byType['multiple']['correct_count']);
         $this->assertSame(['21M'], collect($byType['single']['options'])->where('is_correct', true)->pluck('text')->all());
+        $this->assertSame('The code caps it at 21M.', $byType['single']['explanation']); // option chunne ke baad dikhana
+        $this->assertNull($byType['multiple']['explanation']);
         $this->assertTrue($quiz['can_attempt']);
 
         // Galat jawab: sawal ka jawab na ho / sawal ke options na hon / single mein 2 options
@@ -227,7 +229,7 @@ class LessonQuizTest extends TestCase
 
         // Ek saath 2 sawal: Multiple (5 options, 2 sahi) + True/False (text hamesha True / False)
         $this->post($url, ['questions' => [
-            ['type' => 'multiple', 'question' => 'Stablecoins?',
+            ['type' => 'multiple', 'question' => 'Stablecoins?', 'explanation' => '  USDT and USDC track the dollar.  ',
              'options' => [['text' => 'USDT', 'correct' => 1], ['text' => 'BTC', 'correct' => 0], ['text' => 'USDC', 'correct' => 1], ['text' => 'ETH', 'correct' => 0], ['text' => 'DOGE', 'correct' => 0]]],
             ['type' => 'true_false', 'question' => 'Charts lie?', 'options' => [['text' => 'x', 'correct' => 0], ['text' => 'y', 'correct' => 1]]],
         ]])->assertRedirect("/admin/lessons/{$c['l2']->id}/quiz")->assertSessionHas('success', '2 questions added.');
@@ -236,6 +238,8 @@ class LessonQuizTest extends TestCase
         $this->assertSame(['USDT', 'USDC'], $question->options->where('is_correct', true)->pluck('text')->values()->all());
         $this->assertSame(70, $question->quiz->pass_percentage);
         $this->assertSame(['True' => false, 'False' => true], $tf->options->pluck('is_correct', 'text')->all());
+        $this->assertSame('USDT and USDC track the dollar.', $question->explanation); // optional, trim
+        $this->assertNull($tf->explanation);
 
         // Baad mein aur sawal: order aage se
         $this->post($url, ['questions' => [['type' => 'single', 'question' => 'Third', 'options' => [['text' => 'A', 'correct' => 1], ['text' => 'B', 'correct' => 0]]]]])
@@ -248,12 +252,14 @@ class LessonQuizTest extends TestCase
         $this->assertSame(80, $question->quiz->fresh()->pass_percentage);
 
         // Edit: options kam / zyada, type badlo
-        $this->get("/admin/quiz-questions/{$question->id}/edit")->assertOk()->assertSee('Stablecoins?');
+        $this->get("/admin/quiz-questions/{$question->id}/edit")->assertOk()->assertSee('Stablecoins?')->assertSee('USDT and USDC track the dollar.');
         $this->put("/admin/quiz-questions/{$question->id}", [
-            'type' => 'single', 'question' => 'Best stablecoin?', 'options' => [['text' => 'USDT', 'correct' => 1], ['text' => 'BTC', 'correct' => 0]],
+            'type' => 'single', 'question' => 'Best stablecoin?', 'explanation' => 'USDT is the most used.',
+            'options' => [['text' => 'USDT', 'correct' => 1], ['text' => 'BTC', 'correct' => 0]],
         ])->assertRedirect("/admin/lessons/{$c['l2']->id}/quiz");
         $this->assertSame(['USDT' => true, 'BTC' => false], $question->fresh()->options->pluck('is_correct', 'text')->all());
-        $this->get("/admin/lessons/{$c['l2']->id}/quiz")->assertOk()->assertSee('Best stablecoin?')->assertSee('Charts lie?');
+        $this->assertSame('USDT is the most used.', $question->fresh()->explanation);
+        $this->get("/admin/lessons/{$c['l2']->id}/quiz")->assertOk()->assertSee('Best stablecoin?')->assertSee('Charts lie?')->assertSee('USDT is the most used.');
 
         // Learner ka attempt → results (by attempt, by learner, user page, detail)
         $learner = User::factory()->create(['first_name' => 'Sara', 'last_name' => 'Khan']);

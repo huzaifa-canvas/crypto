@@ -16,7 +16,7 @@ class QuizQuestion extends Model
         self::TRUE_FALSE => 'True / False',
     ];
 
-    protected $fillable = ['quiz_id', 'type', 'question', 'sort_order'];
+    protected $fillable = ['quiz_id', 'type', 'question', 'explanation', 'sort_order'];
 
     public function quiz() { return $this->belongsTo(LessonQuiz::class, 'quiz_id'); }
     public function options() { return $this->hasMany(QuizOption::class, 'question_id')->orderBy('sort_order')->orderBy('id'); }

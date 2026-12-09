@@ -7,6 +7,7 @@
     $oldQuestions = collect(old('questions', []))->values()->map(fn ($q) => [
         'type' => (string) ($q['type'] ?? \App\Models\QuizQuestion::SINGLE),
         'question' => (string) ($q['question'] ?? ''),
+        'explanation' => (string) ($q['explanation'] ?? ''),
         'options' => collect($q['options'] ?? [])->values()->map(fn ($o) => [
             'text' => (string) ($o['text'] ?? ''),
             'correct' => !empty($o['correct']),
@@ -105,6 +106,13 @@
                             <x-icon name="plus" class="h-4 w-4" /> Add option
                         </button>
                     </div>
+
+                    <div>
+                        <label class="form-label">Explanation <span class="font-normal text-slate-400">(optional)</span></label>
+                        <textarea rows="2" maxlength="2000" class="form-textarea" :name="`questions[${qi}][explanation]`" x-model="q.explanation"
+                                  placeholder="e.g. Bitcoin's code caps the supply at 21 million coins."></textarea>
+                        <p class="form-hint">Shown to the learner right after they pick an answer, so they learn why it is right or wrong.</p>
+                    </div>
                 </div>
                 </div>
                 </div>
@@ -130,7 +138,7 @@
 document.addEventListener('alpine:init', () => {
     let nextKey = 0;
     const blankOptions = () => [1, 2, 3, 4].map(() => ({ text: '', correct: false }));
-    const blank = (shown = true) => ({ key: nextKey++, type: 'single', question: '', options: blankOptions(), shown });
+    const blank = (shown = true) => ({ key: nextKey++, type: 'single', question: '', explanation: '', options: blankOptions(), shown });
     const ANIM = 650;  // ms, CSS duration-[650ms] ke barabar
     const TOP = 96;    // sticky top bar ke neeche
     const EASE = 'cubic-bezier(0.65, 0, 0.35, 1)'; // shuru aur aakhir dono narm

@@ -48,6 +48,7 @@ class QuizController extends Controller
                     'number' => $i + 1,
                     'type' => $q->type,
                     'question' => $q->question,
+                    'explanation' => $q->explanation, // option chunne ke baad dikhao (null = kuch nahi)
                     'correct_count' => $q->options->where('is_correct', true)->count(),
                     'options' => ($q->type === QuizQuestion::TRUE_FALSE ? $q->options : $q->options->shuffle())
                         ->map(fn (QuizOption $o) => [

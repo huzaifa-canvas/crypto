@@ -42,6 +42,13 @@
                                 </li>
                             @endforeach
                         </ul>
+
+                        @if ($question->explanation)
+                            <div class="mt-3 flex gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600 dark:bg-slate-900/40 dark:text-slate-300 sm:ml-11">
+                                <x-icon name="academic-cap"class="mt-0.5 h-4 w-4 shrink-0 text-brand-600 dark:text-brand-400" />
+                                <p class="min-w-0 whitespace-pre-line"><span class="font-semibold text-slate-700 dark:text-slate-200">Explanation:</span> {{ $question->explanation }}</p>
+                            </div>
+                        @endif
                     </div>
                 </div>
             @empty

@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Lesson ka quiz: passing % + sawal (single / multiple / true-false) aur unke options.
+ * Lesson ka quiz: passing % + sawal (single / multiple / true-false), unke options aur explanation (optional).
  * Quiz row pehla sawal ya passing % save karne par banti hai.
  */
 class QuizController extends Controller
@@ -62,6 +62,7 @@ class QuizController extends Controller
                 $question = $quiz->questions()->create([
                     'type' => $data['type'],
                     'question' => $data['question'],
+                    'explanation' => $data['explanation'],
                     'sort_order' => ++$order,
                 ]);
                 $question->options()->createMany($data['options']);
@@ -86,7 +87,7 @@ class QuizController extends Controller
         $data = $this->validated($request);
 
         DB::transaction(function () use ($question, $data) {
-            $question->update(['type' => $data['type'], 'question' => $data['question']]);
+            $question->update(['type' => $data['type'], 'question' => $data['question'], 'explanation' => $data['explanation']]);
             $question->options()->delete(); // purane attempts mein options ki copy hai, history safe
             $question->options()->createMany($data['options']);
         });
@@ -129,6 +130,7 @@ class QuizController extends Controller
         $validator = Validator::make($input, [
             'type' => ['required', Rule::in(array_keys(QuizQuestion::TYPES))],
             'question' => 'required|string|max:2000',
+            'explanation' => 'nullable|string|max:2000',
             'options' => 'required|array|min:2|max:10',
             'options.*' => 'array',
             'options.*.text' => 'required|string|max:500',
@@ -151,6 +153,8 @@ class QuizController extends Controller
         }
 
         $data = $validator->validated();
+        $data['question'] = trim($data['question']);
+        $data['explanation'] = trim((string) ($data['explanation'] ?? '')) ?: null; // optional
         $options = array_values($data['options']);
 
         if ($data['type'] === QuizQuestion::TRUE_FALSE) {
