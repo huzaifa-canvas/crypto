@@ -40,8 +40,9 @@ class CertificateService
                 'course_name'       => trim($booking->course->name),
                 'issued_at'         => now(),
             ]);
-            // CCA-2026-0001: saal + id (id unique hai, is liye number bhi)
-            $certificate->update(['certificate_no' => sprintf('CCA-%s-%04d', $certificate->issued_at->format('Y'), $certificate->id)]);
+            // CCA-2026-0001: saal (learner ke timezone mein) + id (id unique hai, is liye number bhi)
+            $certificate->setRelation('user', $booking->user);
+            $certificate->update(['certificate_no' => sprintf('CCA-%s-%04d', $this->localIssuedAt($certificate)->format('Y'), $certificate->id)]);
 
             return $certificate;
         });
@@ -61,7 +62,7 @@ class CertificateService
             $certificate->recipient_name,
             $certificate->course_name,
             $certificate->certificate_no,
-            $certificate->issued_at->format('M d, Y'),
+            $this->localIssuedAt($certificate)->format('M d, Y'),
         );
 
         // Random naam: link andaza laga kar doosre ka certificate nahi khul sakta
@@ -74,6 +75,12 @@ class CertificateService
         $certificate->update(['file_path' => $path]);
 
         return $certificate;
+    }
+
+    /** issued_at DB mein UTC hai; certificate par learner ke apne timezone ki date (na pata ho to UTC) */
+    public function localIssuedAt(CourseCertificate $certificate): \Carbon\CarbonInterface
+    {
+        return $certificate->issued_at->copy()->setTimezone($certificate->user?->timezone ?: 'UTC');
     }
 
     /** "huzaifa khan" → "Huzaifa Khan"; jo naam pehle se capital mein hai (McDonald) usay nahi chherte. */
