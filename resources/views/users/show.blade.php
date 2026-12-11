@@ -92,7 +92,8 @@
             @endif
         </div>
 
-        {{-- Quiz results --}}
+        {{-- Quiz results (filhal band: config/quiz.php) --}}
+        @if (config('quiz.admin_enabled'))
         <div class="card overflow-hidden lg:col-span-3">
             <div class="card-header">
                 <div>
@@ -137,5 +138,6 @@
                 <x-empty-state icon="chart" title="No quiz attempts yet" description="Lesson quiz attempts from the app will appear here." />
             @endif
         </div>
+        @endif
     </div>
 </x-app-layout>

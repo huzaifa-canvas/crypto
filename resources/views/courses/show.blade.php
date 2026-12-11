@@ -94,7 +94,8 @@
                             <p class="px-5 py-6 text-center text-sm text-slate-500">No content in this lesson yet.</p>
                         @endif
 
-                        {{-- Lesson quiz (lesson ke aakhir mein) --}}
+                        {{-- Lesson quiz (lesson ke aakhir mein). Filhal band: config/quiz.php --}}
+                        @if (config('quiz.admin_enabled'))
                         @php $quizCount = (int) $module->quiz?->questions_count; @endphp
                         <div class="flex items-center gap-3 border-t border-slate-100 px-5 py-3.5 dark:border-slate-700/60">
                             <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
@@ -114,6 +115,7 @@
                                 <x-icon :name="$quizCount ? 'pencil' : 'plus'" class="h-4 w-4" /> {{ $quizCount ? 'Manage quiz' : 'Add quiz' }}
                             </a>
                         </div>
+                        @endif
 
                         {{-- Add session --}}
                         <div class="border-t border-dashed border-slate-200 bg-slate-50/50 px-5 py-4 dark:border-slate-700 dark:bg-slate-900/20" x-data="{ adding: false }">
@@ -197,7 +199,9 @@
                         <div class="dl-row"><dt>Author</dt><dd>{{ $course->author ?: '—' }}</dd></div>
                         <div class="dl-row"><dt>Lessons</dt><dd>{{ $course->modules->count() }}</dd></div>
                         <div class="dl-row"><dt>Content items</dt><dd>{{ $sessionCount }}</dd></div>
+                        @if (config('quiz.admin_enabled'))
                         <div class="dl-row"><dt>Quiz results</dt><dd><a href="{{ route('admin.quiz-results.index', ['course' => $course->id]) }}" class="link">View</a></dd></div>
+                        @endif
                         <div class="dl-row"><dt>Bookings</dt><dd><a href="{{ route('bookings.index', ['course' => $course->id]) }}" class="link">{{ $course->bookings_count }}</a></dd></div>
                         <div class="dl-row"><dt>Created</dt><dd>{{ $course->created_at?->format('M d, Y') }}</dd></div>
                     </dl>

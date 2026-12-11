@@ -51,7 +51,7 @@
     </div>
 
     @foreach ($sections as $heading => $links)
-        @php $links = array_filter($links, fn ($l) => Route::has($l[0])); @endphp
+        @php $links = array_filter($links, fn ($l) => Route::has($l[0]) && ($l[0] !== 'admin.quiz-results.index' || config('quiz.admin_enabled'))); @endphp
         @if (count($links))
             <div>
                 <p class="mb-2 px-4 font-display text-[11px] font-medium uppercase tracking-[0.16em] text-slate-500">{{ $heading }}</p>

@@ -39,6 +39,7 @@ class LessonQuizTest extends TestCase
     {
         parent::setUp();
         Storage::fake('public');
+        config(['quiz.admin_enabled' => true]); // admin quiz pages filhal band hain; yahan unhi ka test
     }
 
     /** Course: Lesson 1 (2 content + quiz: single, multiple, true/false), Lesson 2 (1 content, bina quiz) */
